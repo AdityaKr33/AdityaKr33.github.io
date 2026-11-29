@@ -1,0 +1,70 @@
+# Flight Log
+
+Aditya Kumar's personal site: a night flight in 3D. Scrolling flies a glass paper plane from a runway at
+IISc, up through the cloud deck, through a hologram for each project, past an aurora in the
+stratosphere, to the Kármán line at 100 km. There is also a free-flight mode, ten achievements, and
+sound made in the browser.
+
+Inspired by activetheory.net, igloo.inc and bruno-simon.com, plus four Awwwards Sites of the Year.
+What was taken from each site, and how it is used here, is in [docs/inspiration.md](docs/inspiration.md).
+
+## Open it
+
+Double-click **Start Flight Log.cmd**. It serves the folder and opens <http://localhost:5190>.
+
+Or run `node tools/serve.mjs` and open <http://localhost:5190>. Opening `index.html` directly does not
+work, because browsers do not run JavaScript modules from `file://` (the page says so if you try).
+
+## Change the words, projects and links
+
+Everything a visitor reads is in [`js/config.js`](js/config.js): name, intro, the four "climb" notes,
+projects, flight-log numbers, the licence (from the résumé), contact and achievements.
+Wrap a word in `*asterisks*` inside a statement to set it in iridescent italic.
+
+Project pictures go in `assets/shots/` at 16:10 (1440×900 works well). In 3D they are shown as teal
+holograms; the full-colour picture appears when someone opens the flight card. A project without a
+picture gets a drawn poster instead. Sona has no screenshot yet, because starting Sona locally sends
+real alerts.
+
+## Controls
+
+| Where | Keys |
+|---|---|
+| Story | scroll, or the Work / Contact links; click a hologram or "Open flight card" |
+| Free flight | `W`/`↑` climb, `S`/`↓` dive, `A`/`D` turn, `Shift` boost, `Space` air brake, `Q`/`E` barrel roll, `Enter` open the waypoint you just passed, `Esc` land |
+| Phone | drag the stick, hold Boost, tap Roll |
+| Gamepad | left stick, A boost, B brake, bumpers roll |
+
+## Test it
+
+```bash
+node tools/shoot.mjs                     # screenshots at 1280×650 along the flight → ./shots
+node tools/shoot.mjs --mobile            # 390×844 touch phone
+node tools/shoot.mjs --nogl --reduced    # no WebGL, reduced motion
+node tools/shoot.mjs --open bgm-mode --panel --flight --fps
+```
+
+It drives headless Chrome or Edge, prints console errors and frame rate, and exits non-zero if the page
+throws. URL switches for testing: `?skip` enters at once and leaves the sound off; `?still` removes camera easing.
+
+## Put it online
+
+It is a static folder: upload it to GitHub Pages, Netlify, Vercel or any web host. three.js and Lenis
+load from jsDelivr and the fonts from Google Fonts, so visitors need to be online. The contact card shows
+your IISc email address; change `person.email` in `js/config.js` first if you would rather not publish it.
+
+## How it is built
+
+```
+index.html            page shell, loader, HUD, dialogs
+css/style.css         night palette (teal, violet, magenta, amber on teal-black), layout, phone rules
+js/main.js            boot, frame loop, scroll → route, clicks, keys, free-flight switch
+js/config.js          all content
+js/ui/                content rendering, loader, cursor, HUD, sections, flight card, pilot log, toasts
+js/gl/                three.js world: route, terrain, sky + aurora, clouds, plane, holograms, orbit,
+                      dust, airfield, post-processing, story camera, free flight
+js/core/              maths + noise, browser storage, audio (Web Audio), altitude
+tools/serve.mjs       static server        tools/shoot.mjs   screenshot and check harness
+```
+
+Every mesh is generated in code; there are no 3D model files.

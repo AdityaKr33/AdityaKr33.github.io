@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" class="is-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Aditya Kumar · Flight Log</title>
+  <meta name="description" content="Aditya Kumar, B.Tech Aerospace Engineering at IISc Bengaluru. Projects, a flight log, and a paper plane you can fly.">
+  <!-- The card a shared link shows (WhatsApp, LinkedIn, X): the hero, from tools/shoot.mjs at 1200×630. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Aditya Kumar · Flight Log">
+  <meta property="og:description" content="Aditya Kumar, B.Tech Aerospace Engineering at IISc Bengaluru. Projects, a flight log, and a paper plane you can fly.">
+  <meta property="og:url" content="https://adityakr33.github.io/">
+  <meta property="og:image" content="https://adityakr33.github.io/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#061014">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23061014'/%3E%3Cpath d='M10 34 54 14 40 52 31 38z' fill='%2336e0c8'/%3E%3Cpath d='M31 38 54 14 26 36z' fill='%238a7bff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wdth,wght@75..125,200..900&family=B612+Mono:wght@400;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+  <script>
+    // Browsers refuse to run JavaScript modules from file://, so say how to open the site instead.
+    if (location.protocol === 'file:') {
+      document.addEventListener('DOMContentLoaded', function () {
+        var s = document.getElementById('ld-status');
+        var c = document.querySelector('.ld-center');
+        if (c) c.innerHTML = '<p style="max-width:520px;text-align:center;font:400 17px/1.6 \'IBM Plex Sans\',system-ui,sans-serif;color:#e9f4f1">This site needs a tiny local server to run.<br>Double-click <b style="color:#36e0c8">Start Flight Log.cmd</b> in the portfolio folder,<br>or run <code style="color:#9af5e6">node tools/serve.mjs</code> and open <code style="color:#9af5e6">http://localhost:5190</code>.</p>';
+        if (s) s.textContent = 'Opened as a file · start the server instead';
+      });
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- One shared iridescent gradient for strokes (nav line, loader path, boarding-pass arc) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="irid" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#36e0c8"/>
+        <stop offset="0.46" stop-color="#8a7bff"/>
+        <stop offset="0.76" stop-color="#ff6fb1"/>
+        <stop offset="1" stop-color="#ffc46b"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="sky-fallback" aria-hidden="true"></div>
+
+  <!-- Registration marks and the faint dot grid around the viewport -->
+  <div class="frame" aria-hidden="true">
+    <span class="mark tl"></span><span class="mark tr"></span><span class="mark bl"></span><span class="mark br"></span>
+    <span class="mark tc"></span><span class="mark bc"></span>
+    <div class="dots"></div>
+  </div>
+
+  <!-- The blueprint drawing laid over the plane in the hero, and the climb callouts -->
+  <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+  <div class="labels" id="labels" aria-hidden="true"></div>
+
+  <header class="hud-top">
+    <a class="brand" href="#top" data-cursor="Top">
+      <span class="brand-mark" id="brand-mark">AK</span>
+      <span class="brand-text mono"><span data-hud="brand">// Flight log</span><span class="brand-year">2026</span></span>
+    </a>
+    <nav class="pill" aria-label="Sections">
+      <a href="#work" class="pill-link mono" data-cursor="Work">Work</a>
+      <svg class="pill-line" viewBox="0 0 64 12" aria-hidden="true"><path d="M2 6 L62 6"/></svg>
+      <a href="#contact" class="pill-link mono" data-cursor="Contact">Contact</a>
+    </nav>
+    <button class="btn-primary btn-fly mono" id="btn-fly" type="button" data-cursor="Fly">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13 21 4l-6 17-4-6z"/></svg>
+      <span>Free flight</span>
+    </button>
+  </header>
+
+  <aside class="hud-bottom mono" aria-label="Flight readouts and settings">
+    <div class="hud-left">
+      <button class="hud-btn" id="btn-sound" type="button" aria-pressed="false" data-cursor="Sound">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg>
+        <span>Sound: <b id="sound-state">Off</b></span>
+      </button>
+      <span class="hud-hint" id="scroll-hint">Scroll to take off</span>
+    </div>
+    <button class="hud-btn hud-achv" id="btn-log" type="button" data-cursor="Log" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>
+      <span id="achv-count">0/10</span>
+    </button>
+    <dl class="readouts" aria-live="off">
+      <div><dt>Alt</dt><dd id="ro-alt">0 m</dd></div>
+      <div><dt>Spd</dt><dd id="ro-spd">0 kt</dd></div>
+      <div><dt>Hdg</dt><dd id="ro-hdg">000°</dd></div>
+      <div class="ro-clock"><dt id="ro-city">BLR</dt><dd id="ro-time">--:--</dd></div>
+    </dl>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <section id="top" class="sec hero" data-scene="hero" aria-label="Introduction"></section>
+    <section id="about" class="sec about" data-scene="about" aria-labelledby="about-title"></section>
+    <section id="work" class="sec work" data-scene="work" aria-labelledby="work-title"></section>
+    <section id="log" class="sec log" data-scene="log" aria-labelledby="log-title"></section>
+    <section id="contact" class="sec contact" data-scene="contact" aria-labelledby="contact-title"></section>
+  </main>
+
+  <!-- Project detail ("flight card"), opened from a waypoint -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title" hidden>
+    <div class="ov-backdrop" data-close></div>
+    <button class="ov-close mono" type="button" data-close data-cursor="Close"><span>[</span> Close <span>]</span></button>
+    <article class="ov-body" id="ov-body" tabindex="-1" data-lenis-prevent></article>
+  </div>
+
+  <!-- Log: achievements and settings -->
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
+    <div class="panel-backdrop" data-close></div>
+    <div class="panel-card" data-lenis-prevent>
+      <div class="panel-head">
+        <h2 id="panel-title" class="mono">Pilot log</h2>
+        <button class="ov-close mono" type="button" data-close data-cursor="Close"><span>[</span> Close <span>]</span></button>
+      </div>
+      <div class="panel-grid">
+        <section aria-labelledby="pl-achv">
+          <h3 id="pl-achv" class="mono">Achievements <span id="panel-count"></span></h3>
+          <ol class="achv-list" id="achv-list"></ol>
+        </section>
+        <section aria-labelledby="pl-set">
+          <h3 id="pl-set" class="mono">Settings</h3>
+          <div class="settings">
+            <label class="set-row"><span>Sound</span><button class="seg" id="set-sound" type="button" aria-pressed="false">Off</button></label>
+            <div class="set-row"><span>Quality</span>
+              <div class="seg-group" role="radiogroup" aria-label="Quality" id="set-quality">
+                <button type="button" role="radio" data-q="auto">Auto</button>
+                <button type="button" role="radio" data-q="high">High</button>
+                <button type="button" role="radio" data-q="low">Low</button>
+              </div>
+            </div>
+            <div class="set-row"><span>Pitch in free flight</span><button class="seg" id="set-invert" type="button" aria-pressed="false">Up = climb</button></div>
+            <button class="btn-line mono" id="set-reset" type="button">Reset achievements</button>
+          </div>
+          <h3 class="mono controls-h">Controls</h3>
+          <dl class="keys">
+            <div><dt><kbd>W</kbd><kbd>↑</kbd></dt><dd>Climb</dd></div>
+            <div><dt><kbd>S</kbd><kbd>↓</kbd></dt><dd>Dive</dd></div>
+            <div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Bank and turn</dd></div>
+            <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Barrel roll</dd></div>
+            <div><dt><kbd>Shift</kbd></dt><dd>Boost</dd></div>
+            <div><dt><kbd>Space</kbd></dt><dd>Air brake</dd></div>
+            <div><dt><kbd>Enter</kbd></dt><dd>Open the waypoint you just passed</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Land</dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Free-flight instruments -->
+  <div class="flight-hud mono" id="flight-hud" hidden>
+    <div class="fh-tape" aria-hidden="true"><div class="fh-tape-inner" id="fh-tape"></div><span class="fh-caret"></span></div>
+    <div class="fh-gauge fh-spd"><span>Spd</span><b id="fh-spd">0</b><i>kt</i></div>
+    <div class="fh-gauge fh-alt"><span>Alt</span><b id="fh-alt">0</b><i>m</i></div>
+    <canvas class="fh-map" id="fh-map" width="200" height="200" aria-label="Minimap"></canvas>
+    <div class="fh-rings"><span>Rings</span><b id="fh-rings">0/8</b></div>
+    <p class="fh-msg" id="fh-msg" role="status" aria-live="polite"></p>
+    <div class="fh-help" id="fh-help">
+      <span><kbd>W</kbd><kbd>S</kbd> climb · dive</span>
+      <span><kbd>A</kbd><kbd>D</kbd> turn</span>
+      <span><kbd>Shift</kbd> boost</span>
+      <span><kbd>Q</kbd><kbd>E</kbd> roll</span>
+      <span><kbd>Esc</kbd> land</span>
+    </div>
+    <button class="btn-primary fh-land" id="btn-land" type="button" data-cursor="Land">Land <span class="kbd-inline">Esc</span></button>
+    <div class="touch-stick" id="touch-stick" aria-hidden="true"><span class="ts-knob" id="ts-knob"></span></div>
+    <div class="touch-btns" aria-hidden="true">
+      <button type="button" id="tb-boost">Boost</button>
+      <button type="button" id="tb-roll">Roll</button>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- Custom cursor: a reticle that locks onto things you can press, with a gold contrail -->
+  <canvas class="cursor-trail" id="cursor-trail" aria-hidden="true"></canvas>
+  <div class="cursor" id="cursor" aria-hidden="true">
+    <span class="c-ring"></span><span class="c-tick t1"></span><span class="c-tick t2"></span><span class="c-tick t3"></span><span class="c-tick t4"></span>
+    <span class="c-label mono" id="cursor-label"></span>
+  </div>
+
+  <!-- Pre-flight loader -->
+  <div class="loader" id="loader">
+    <div class="ld-top mono"><span>AK // Flight log</span><span>Pre-flight check</span></div>
+    <div class="ld-center">
+      <div class="ld-counter" id="ld-counter" aria-hidden="true"></div>
+      <ol class="ld-checks mono" id="ld-checks"></ol>
+    </div>
+    <svg class="ld-path" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
+      <path class="ld-path-bg" d="M0 190 C 260 190, 420 185, 560 150 S 860 40, 1000 10"/>
+      <path class="ld-path-fg" id="ld-path" d="M0 190 C 260 190, 420 185, 560 150 S 860 40, 1000 10"/>
+    </svg>
+    <p class="ld-status mono" id="ld-status" role="status" aria-live="polite">Loading the sky…</p>
+  </div>
+
+  <noscript><div class="noscript">This site flies on JavaScript. Turn it on to see the projects, or email <a href="mailto:adityakumar3@iisc.ac.in">adityakumar3@iisc.ac.in</a>.</div></noscript>
+</body>
+</html>
