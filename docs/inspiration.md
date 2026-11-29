@@ -147,28 +147,30 @@ server error.
 
 The world here is yours, not theirs: an aerospace student's night flight from a runway at IISc to the
 Kármán line, drawn like a glowing aeronautical chart. At your request the colours come from Active
-Theory: teal-black ground, teal and lime light, violet and magenta in the aurora, one amber sunrise.
+Theory, kept to one accent at a time: a teal-black ground and an accent that follows altitude (teal on
+the runway, cyan in the climb, blue at cruise, amber at the Kármán line). Only the surname keeps the
+iridescent gradient.
 
 | Idea | Seen on | How this site uses it |
 |---|---|---|
-| One motif everywhere | Lusion's tube, Don't Board Me's leash | An **iridescent flight path**: the loader line, the 3D contrail that draws itself as you scroll (teal → violet → magenta → amber as you climb), the dashed route ahead, leader lines, the nav line, the cursor trail, the free-flight wisps |
+| One motif everywhere | Lusion's tube, Don't Board Me's leash | A **glowing flight path**: the loader line, the 3D contrail that draws itself as you scroll (teal → cyan → blue → amber as you climb), the dashed route ahead, leader lines, the nav line, the cursor trail, the free-flight wisps |
 | Scroll as a camera journey | Igloo, Active Theory | Scrolling flies the paper plane from takeoff, through the cloud deck, past project waypoints, into the stratosphere and out to space |
 | Blueprint resolving into a solid | Igloo's wireframe intro | The plane first appears as an engineering drawing with numbered vertices and dimension lines (span, sweep, dihedral), then the paper "prints" in |
-| Topographic lines | Lando Norris | A real 3D terrain with glowing contour lines drawn by a shader (teal minor, lime index contours), like a sectional chart at night |
-| ASCII / counter loader | Igloo, Active Theory, Lusion | A pre-flight checklist that decodes line by line and an altimeter-drum counter 000 → 100, then "Start engines" |
-| Click-to-start gate | Bruno, Don't Board Me | "Start engines" (sound on) or "Enter quietly"; it is also the gesture browsers need before playing audio |
+| Topographic lines | Lando Norris | A real 3D terrain with glowing contour lines drawn by a shader, like a sectional chart at night |
+| ASCII / counter loader | Igloo, Active Theory, Lusion | A pre-flight checklist that decodes line by line and an altimeter-drum counter 000 → 100, then "Cleared for takeoff" |
+| Click-to-start gate | Bruno, Don't Board Me | Left out on purpose: the site enters by itself at 100, and the music starts at the visitor's first click or key press, the gesture browsers need before playing audio |
 | Decoding HUD text and corner layout | Igloo | Live HUD readouts (altitude, speed, heading, local time in Bengaluru), labels that decode, corner registration marks, a faint dot grid |
-| Projects as objects in the world | Igloo's crystals, Bruno's billboards, Active Theory's glass cards, Lusion's duotone cards | Each project is a teal hologram of its real screenshot framed by a ring on the route: it appears far ahead, grows, and you fly through it as the card switches, with a small glitch; the flight card gets its own URL (`#/work/<slug>`) |
+| Projects as objects in the world | Igloo's crystals, Bruno's billboards, Active Theory's glass cards, Lusion's duotone cards | Each project is a blue hologram of its real screenshot framed by a ring on the route: it appears far ahead, grows, and you fly through it as the card switches, with a small glitch; the flight card gets its own URL (`#/work/<slug>`) |
 | Playable mode | Bruno Simon | **Free flight**: fly the plane over the chart with keyboard, touch stick or gamepad; rings for each project; a minimap; crash and respawn |
 | Achievements and easter eggs | Bruno Simon | Ten achievements (Takeoff, Above the clouds, Kármán line, Ring master, Barrel roll, Low pass, Lithobraking, Konami…), saved in the browser |
 | Contact as a route | Active Theory's `LAX → NYC → AMS` | A boarding pass: `BLR → YOUR TEAM`, gate = email, seat 1A |
-| Word-by-word statements with serif emphasis | Lando Norris | Big statements where the key words switch to gold italic Fraunces |
+| Word-by-word statements with emphasis | Lando Norris | Big statements that light up word by word, the key words set light in the accent colour (Hubot Sans) |
 | Rolling counters | Lusion | The flight log stats count up on altimeter drums |
 | Glitch and aberration transitions | Igloo | Hides the swap from the cloud world to orbit, and marks each pass through a hologram |
 | Glass, iridescence, corner glow | Active Theory | The plane is dark iridescent glass; panels are frosted glass; a teal glow creeps in from the screen corners |
-| Colour that changes with the scene | Active Theory (per music track) | The aurora and the bokeh dust shift teal → violet → magenta with altitude |
+| Colour that changes with the scene | Active Theory (per music track) | The page accent, the aurora, the dust and the waypoint rings shift teal → cyan → blue → amber with altitude |
 | Loop at the end | Igloo | "Fly again" sends you back to the runway |
-| Sound with a toggle | All three | Procedural wind and a warm pad made in the browser (no audio files), UI ticks, an achievement chime |
+| Sound with a toggle | All three | A generative score made in the browser (D major, 84 BPM: pads, a plucked arpeggio, bass and drums mixed per part; no audio files), UI ticks, an achievement chime |
 
 **Deliberately not copied:** no ice, no car, no jellyfish, no copied text or models. Every mesh is
 generated in code. The palette borrows Active Theory's colours because you asked for them.

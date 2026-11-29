@@ -3,7 +3,9 @@
 Aditya Kumar's personal site: a night flight in 3D. Scrolling flies a glass paper plane from a runway at
 IISc, up through the cloud deck, through a hologram for each project, past an aurora in the
 stratosphere, to the Kármán line at 100 km. There is also a free-flight mode, ten achievements, and
-sound made in the browser.
+music made in the browser.
+
+Live at **https://adityakr33.github.io**.
 
 Inspired by activetheory.net, igloo.inc and bruno-simon.com, plus four Awwwards Sites of the Year.
 What was taken from each site, and how it is used here, is in [docs/inspiration.md](docs/inspiration.md).
@@ -19,9 +21,9 @@ work, because browsers do not run JavaScript modules from `file://` (the page sa
 
 Everything a visitor reads is in [`js/config.js`](js/config.js): name, intro, the four "climb" notes,
 projects, flight-log numbers, the licence (from the résumé), contact and achievements.
-Wrap a word in `*asterisks*` inside a statement to set it in iridescent italic.
+Wrap a word in `*asterisks*` inside a statement to set it light, in the accent colour.
 
-Project pictures go in `assets/shots/` at 16:10 (1440×900 works well). In 3D they are shown as teal
+Project pictures go in `assets/shots/` at 16:10 (1440×900 works well). In 3D they are shown as blue
 holograms; the full-colour picture appears when someone opens the flight card. A project without a
 picture gets a drawn poster instead. Sona has no screenshot yet, because starting Sona locally sends
 real alerts.
@@ -47,17 +49,21 @@ node tools/shoot.mjs --open bgm-mode --panel --flight --fps
 It drives headless Chrome or Edge, prints console errors and frame rate, and exits non-zero if the page
 throws. URL switches for testing: `?skip` enters at once and leaves the sound off; `?still` removes camera easing.
 
-## Put it online
+## Online
 
-It is a static folder: upload it to GitHub Pages, Netlify, Vercel or any web host. three.js and Lenis
-load from jsDelivr and the fonts from Google Fonts, so visitors need to be online. The contact card shows
-your IISc email address; change `person.email` in `js/config.js` first if you would rather not publish it.
+It is live at https://adityakr33.github.io, served by GitHub Pages from the repository
+AdityaKr33/AdityaKr33.github.io, whose root is this folder. Any static host works as well (Netlify,
+Vercel). three.js and Lenis load from jsDelivr and the fonts from Google Fonts, so visitors need to be
+online. The contact card shows the IISc email address; change `person.email` in `js/config.js` to hide it.
+
+A shared link shows `assets/share.jpg`, the hero at 1200×630. Retake it after changing the hero:
+`node tools/shoot.mjs --plain --url "http://localhost:5190/?skip&still" --w 1200 --h 630 --wait 11000 --out assets/share.jpg`
 
 ## How it is built
 
 ```
 index.html            page shell, loader, HUD, dialogs
-css/style.css         night palette (teal, violet, magenta, amber on teal-black), layout, phone rules
+css/style.css         night palette (one accent that follows altitude: teal, cyan, blue, amber), layout, phone rules
 js/main.js            boot, frame loop, scroll → route, clicks, keys, free-flight switch
 js/config.js          all content
 js/ui/                content rendering, loader, cursor, HUD, sections, flight card, pilot log, toasts
