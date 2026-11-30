@@ -40,14 +40,12 @@ real alerts.
 
 ## Test it
 
-```bash
-node tools/shoot.mjs                     # screenshots at 1280×650 along the flight → ./shots
-node tools/shoot.mjs --mobile            # 390×844 touch phone
-node tools/shoot.mjs --nogl --reduced    # no WebGL, reduced motion
-node tools/shoot.mjs --open bgm-mode --panel --flight --fps
-npm test                                 # the atmosphere, light, star and city-light models (Node, no browser)
-npm run test:render                      # the rendered sky, stars, exposure and night lights (needs the site on :5190)
-```
+- `node tools/shoot.mjs`: screenshots at 1280×650 along the flight, saved to `./shots`
+- `node tools/shoot.mjs --mobile`: the same on a 390×844 touch phone
+- `node tools/shoot.mjs --nogl --reduced`: no WebGL, reduced motion
+- `node tools/shoot.mjs --open bgm-mode --panel --flight --fps`: a flight card, the pilot log, free flight and the frame rate
+- `npm test`: the atmosphere, light, star and city-light models (Node, no browser)
+- `npm run test:render`: the rendered sky, stars, exposure and night lights (needs the site on :5190)
 
 It drives headless Chrome or Edge (muted), prints console errors and frame rate, and exits non-zero if
 the page throws. URL switches for testing: `?skip` enters at once and leaves the sound off; `?still`

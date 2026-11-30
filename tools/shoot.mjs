@@ -149,7 +149,6 @@ try {
           const T = ${secs * 1000};
           const where = (y) => { let id = ''; for (const s of document.querySelectorAll('main > section[id]')) if (s.offsetTop <= y + innerHeight / 2) id = s.id; return id; };
           let t0 = 0; let last = 0; const dts = []; const long = []; const loaf = [];
-          // Long animation frames (Chrome 123+) say where a slow frame's time went.
           let obs = null;
           try {
             obs = new PerformanceObserver((list) => {
