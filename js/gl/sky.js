@@ -2,33 +2,19 @@ import * as THREE from 'three';
 import { shared } from './shared.js';
 import { ATMOSPHERE_GLSL } from './atmosphere.js';
 import { generateStars, STAR_MAG_LIMIT, STAR_MAG_LIMIT_SPACE } from '../core/starfield.js';
-import { cityLights, roadSegments } from '../core/night-lights.js';
+import { NIGHT_LIGHTS_GLSL, createNightLights } from './night-lights.js';
 import { smoothstep } from '../core/math.js';
+import { MOON_ANGULAR_RADIUS, MOON_RADIANCE, MOON_ELEVATION_DEG } from '../core/light-state.js';
+import { KM_PER_UNIT, skyIrradiance, moonIrradiance, groundGain, nightVision, GROUND_KEY, GROUND_KEYS, GROUND_REFERENCE_ALBEDO } from '../core/ground-light.js';
 
-const MOON_ANGULAR_RADIUS = 0.0045;
-const MOON_RADIANCE = 0.05;
 const GROUND_ALBEDO = 0.1;
-const CITY_DATA = cityLights();
-const ROAD_DATA = roadSegments();
-const VILLAGE = { cell: 1.6, radius: 0.28, peak: 0.5 };
-const TOWN = { cell: 5.5, radius: 0.75, peak: 0.75 };
-const RURAL_DENSITY = 0.32;
-const ROAD_HALF_WIDTH = 1.5;
-const ROAD_SPACING = 4;
-const ROAD_LIT = 0.6;
-const SIZE = { b0: 0.2, b3: 1.6, r0: 0.6, r1: 0.8 };
-const SIZE_MEAN = (() => {
-  let s = 0;
-  for (let i = 0; i < 1000; i++) {
-    const u = (i + 0.5) / 1000;
-    s += (SIZE.b0 + SIZE.b3 * u ** 3) * (SIZE.r0 + SIZE.r1 * u) ** 2;
-  }
-  return s / 1000;
-})();
+const LIGHTS_ALL_ABOVE_M = 30000;
+const ORIGIN_FOLLOW_UNTIL_M = 12000;
+const ORIGIN_HOME_BY_M = 30000;
 const STAR_COUNT = 8000;
 const STAR_SHELL = 3800;
 
-const TONE_GLSL = `
+export const TONE_GLSL = `
   float acesCurve(float x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
   vec3 toneMap(vec3 c) {
     c = max(c, 0.0);
@@ -43,7 +29,18 @@ const TONE_GLSL = `
 `;
 
 export function createSky({ atmosphere }) {
+  const nightLights = createNightLights();
+  const skyE = nightVision(skyIrradiance());
+  const moonE = nightVision(moonIrradiance());
+  const moonUp = Math.sin((MOON_ELEVATION_DEG * Math.PI) / 180);
+  const groundShown = new THREE.Vector3();
+  function setGroundKey(name) {
+    const k = (groundGain(name in GROUND_KEYS ? name : GROUND_KEY) * GROUND_REFERENCE_ALBEDO) / Math.PI;
+    groundShown.set((skyE[0] + moonE[0] * moonUp) * k, (skyE[1] + moonE[1] * moonUp) * k, (skyE[2] + moonE[2] * moonUp) * k);
+  }
+  setGroundKey(GROUND_KEY);
   const uniforms = {
+    ...nightLights.uniforms,
     uSkyView: { value: atmosphere.skyView },
     uTransmittance: { value: atmosphere.transmittance },
     uSunDir: { value: new THREE.Vector3(0, -0.156, -0.988) },
@@ -52,8 +49,8 @@ export function createSky({ atmosphere }) {
     uHeight: { value: 0.001 },
     uLights: { value: 0 },
     uPixelAngle: { value: 0.001 },
-    uCities: { value: CITY_DATA },
-    uRoads: { value: ROAD_DATA },
+    uOriginKm: { value: new THREE.Vector2() },
+    uGroundShown: { value: new THREE.Vector3() },
   };
   const f = (v) => v.toFixed(6);
   const mesh = new THREE.Mesh(
@@ -75,118 +72,13 @@ export function createSky({ atmosphere }) {
         uniform sampler2D uTransmittance;
         uniform vec3 uSunDir, uMoonDir;
         uniform float uExposure, uHeight, uLights, uPixelAngle;
-        uniform vec4 uCities[${CITY_DATA.length / 4}];
-        uniform vec4 uRoads[${ROAD_DATA.length / 4}];
+        uniform vec2 uOriginKm;
+        uniform vec3 uGroundShown;
         varying vec3 vDir;
         const float MOON_ANGULAR_RADIUS = ${f(MOON_ANGULAR_RADIUS)};
         const float MOON_RADIANCE = ${f(MOON_RADIANCE)};
         const float GROUND_ALBEDO = ${f(GROUND_ALBEDO)};
-        const float RURAL_DENSITY = ${f(RURAL_DENSITY)};
-        const float ROAD_HALF_WIDTH = ${f(ROAD_HALF_WIDTH)};
-        const float ROAD_SPACING = ${f(ROAD_SPACING)};
-        const float ROAD_LIT = ${f(ROAD_LIT)};
-        const float SIZE_MEAN = ${f(SIZE_MEAN)};
-        const vec3 SODIUM = vec3(1.0, 0.4, 0.09);
-        const vec3 LED = vec3(1.0, 0.8, 0.58);
-        const vec3 CITY_GLOW = vec3(1.0, 0.55, 0.22);
-
-        uint pcg(uint v) {
-          uint s = v * 747796405u + 2891336453u;
-          uint w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
-          return (w >> 22u) ^ w;
-        }
-        uint cellHash(ivec2 cell, uint salt) {
-          uvec2 c = uvec2(cell + 65536);
-          return pcg(c.x + pcg(c.y + salt));
-        }
-        float toUnit(uint h) { return float(h >> 8u) / 16777216.0; }
-        float valueNoise(vec2 p, uint salt) {
-          ivec2 c = ivec2(floor(p));
-          vec2 w = fract(p);
-          w = w * w * (3.0 - 2.0 * w);
-          return mix(mix(toUnit(cellHash(c, salt)), toUnit(cellHash(c + ivec2(1, 0), salt)), w.x),
-                     mix(toUnit(cellHash(c + ivec2(0, 1), salt)), toUnit(cellHash(c + ivec2(1, 1), salt)), w.x), w.y);
-        }
-
-        float blurred(vec2 d, vec2 ur, float wl, float wr, float r) {
-          float sl = r * r + 0.25 * wl * wl;
-          float sr = r * r + 0.25 * wr * wr;
-          float along = dot(d, ur);
-          float across = d.x * ur.y - d.y * ur.x;
-          return r * r * inversesqrt(sl * sr) * exp(-(along * along / sr + across * across / sl));
-        }
-
-        vec3 light(vec2 d, vec2 ur, float wl, float wr, float r, float u, float tint) {
-          float bright = ${f(SIZE.b0)} + ${f(SIZE.b3)} * u * u * u;
-          return mix(SODIUM, LED, step(0.75, tint)) * bright * blurred(d, ur, wl, wr, r * (${f(SIZE.r0)} + ${f(SIZE.r1)} * u));
-        }
-
-        vec3 scatter(vec2 q, vec2 ur, float wl, float wr, float dens, float cell, float r, float peak, uint salt) {
-          ivec2 base = ivec2(floor(q / cell - 0.5));
-          vec3 sum = vec3(0.0);
-          for (int j = 0; j < 2; j++) {
-            for (int i = 0; i < 2; i++) {
-              ivec2 c = base + ivec2(i, j);
-              uint h = cellHash(c, salt);
-              if (toUnit(h) >= dens) continue;
-              uint h2 = pcg(h);
-              vec2 at = (vec2(c) + 0.2 + 0.6 * vec2(toUnit(h2), toUnit(pcg(h2)))) * cell;
-              sum += light(q - at, ur, wl, wr, r, toUnit(pcg(h2 + 1u)), toUnit(pcg(h2 + 2u)));
-            }
-          }
-          vec3 mean = mix(SODIUM, LED, 0.25) * SIZE_MEAN * dens * PI * r * r / (cell * cell);
-          return peak * mix(sum, mean, smoothstep(0.35, 0.8, wr / cell));
-        }
-
-        vec3 nightLights(vec2 q, vec2 ur, float wl, float wr) {
-          float glow = 0.0;
-          float crowd = 0.0;
-          for (int i = 0; i < ${CITY_DATA.length / 4}; i++) {
-            vec4 c = uCities[i];
-            vec2 d = q - c.xy;
-            float reach = 8.0 * c.z + wr;
-            if (dot(d, d) > reach * reach) continue;
-            glow += c.w * (blurred(d, ur, wl, wr, c.z) + 0.22 * blurred(d, ur, wl, wr, 2.6 * c.z));
-            crowd += 0.8 * exp(-length(d) / (2.5 * c.z));
-          }
-          glow *= mix(0.45 + 1.1 * valueNoise(q / 3.5, 37u), 1.0, smoothstep(1.5, 4.0, wr));
-
-          float road = 0.0;
-          vec3 beads = vec3(0.0);
-          for (int i = 0; i < ${ROAD_DATA.length / 4}; i++) {
-            vec4 s = uRoads[i];
-            vec2 ab = s.zw - s.xy;
-            float len = length(ab);
-            vec2 dir = ab / len;
-            vec2 nrm = vec2(-dir.y, dir.x);
-            vec2 ap = q - s.xy;
-            float along = dot(ap, dir);
-            float reach = 6.0 + 0.5 * wr;
-            if (abs(dot(ap, nrm)) > reach || along < -reach || along > len + reach) continue;
-            vec2 d = ap - dir * clamp(along, 0.0, len);
-            float wa = dot(nrm, ur) * wr;
-            float wc = (nrm.x * ur.y - nrm.y * ur.x) * wl;
-            float s2 = ROAD_HALF_WIDTH * ROAD_HALF_WIDTH + 0.25 * (wa * wa + wc * wc);
-            road = max(road, ROAD_HALF_WIDTH * inversesqrt(s2) * exp(-dot(d, d) / s2));
-            float k0 = floor(along / ROAD_SPACING);
-            for (int k = -1; k <= 1; k++) {
-              float kk = k0 + float(k);
-              if (kk < 0.0 || kk * ROAD_SPACING > len) continue;
-              uint h = pcg(uint(i) * 65537u + uint(kk) + 7u);
-              if (toUnit(h) >= ROAD_LIT) continue;
-              uint h2 = pcg(h);
-              vec2 at = s.xy + dir * ((kk + toUnit(h2)) * ROAD_SPACING) + nrm * (toUnit(pcg(h2)) - 0.5) * 1.6;
-              beads += light(q - at, ur, wl, wr, ${f(TOWN.radius)}, toUnit(pcg(h2 + 1u)), toUnit(pcg(h2 + 2u)));
-            }
-          }
-
-          float region = 0.6 * valueNoise(q / 140.0, 11u) + 0.4 * valueNoise(q / 37.0, 23u);
-          float dens = clamp(RURAL_DENSITY * smoothstep(0.25, 0.75, region) + crowd + 0.15 * road, 0.0, 1.0);
-          vec3 lights = CITY_GLOW * glow + ${f(TOWN.peak)} * beads;
-          lights += scatter(q, ur, wl, wr, dens, ${f(VILLAGE.cell)}, ${f(VILLAGE.radius)}, ${f(VILLAGE.peak)}, 101u);
-          lights += scatter(q, ur, wl, wr, dens * 0.65, ${f(TOWN.cell)}, ${f(TOWN.radius)}, ${f(TOWN.peak)}, 202u);
-          return lights;
-        }
+        ${NIGHT_LIGHTS_GLSL}
 
         void main() {
           vec3 v = normalize(vDir);
@@ -234,19 +126,20 @@ export function createSky({ atmosphere }) {
             vec3 toGround = clamp(up / max(top, vec3(1e-6)), 0.0, 1.0);
             L += sunlit * toGround;
             if (uLights > 0.0) {
-              vec2 q = vec2(n.x, -n.z) * EARTH_R;
+              vec2 local = vec2(n.x, -n.z) * EARTH_R;
+              vec2 q = local + uOriginKm;
               float wl = t * uPixelAngle;
               float wr = wl / max(facing, 0.02);
-              vec2 ur = dot(q, q) > 1e-6 ? normalize(q) : vec2(0.0, 1.0);
+              vec2 ur = dot(local, local) > 1e-6 ? normalize(local) : vec2(0.0, 1.0);
               float night = smoothstep(0.05, -0.1, muSun);
-              emit = nightLights(q, ur, wl, wr) * night * uLights * toGround;
+              emit = (nightLights(q, ur, wl, wr, 1.0) * night * uLights + uGroundShown) * toGround;
             }
           }
           gl_FragColor = vec4(toneMap(L * uExposure + emit), 1.0);
         }`,
     }),
   );
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 100;
   mesh.frustumCulled = false;
 
   const { dirs, mags, colors } = generateStars(STAR_COUNT, 2030, STAR_MAG_LIMIT_SPACE);
@@ -330,14 +223,22 @@ export function createSky({ atmosphere }) {
   return {
     mesh,
     stars,
-    update({ camera, light, exposure, pixelRatio, heightPx, altM }) {
+    setGroundKey,
+    update({ camera, light, exposure, pixelRatio, heightPx, altM, urbanGround }) {
       mesh.position.copy(camera.position);
       stars.position.copy(camera.position);
       uniforms.uSunDir.value.fromArray(light.sunDir);
       uniforms.uMoonDir.value.fromArray(light.moonDir);
       uniforms.uExposure.value = exposure;
       uniforms.uHeight.value = Math.max(0.001, altM / 1000);
-      uniforms.uLights.value = smoothstep(15000, 35000, altM);
+      uniforms.uLights.value = 1;
+      const lift = 1 - smoothstep(ORIGIN_FOLLOW_UNTIL_M, ORIGIN_HOME_BY_M, altM);
+      uniforms.uGroundShown.value.copy(groundShown).multiplyScalar(lift);
+      const follow = 1 - smoothstep(ORIGIN_FOLLOW_UNTIL_M, ORIGIN_HOME_BY_M, altM);
+      uniforms.uOriginKm.value.set(camera.position.x * KM_PER_UNIT * follow, -camera.position.z * KM_PER_UNIT * follow);
+      const origin = uniforms.uOriginKm.value;
+      nightLights.cull(origin.x, origin.y, altM > LIGHTS_ALL_ABOVE_M ? 1e5 : Math.sqrt(2 * 6371 * Math.max(0, altM) / 1000) + 60);
+      nightLights.setAltitude(altM, urbanGround);
       uniforms.uPixelAngle.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, heightPx);
       starUniforms.uLimit.value = light.starLimit;
       starUniforms.uTwinkle.value = light.twinkle;

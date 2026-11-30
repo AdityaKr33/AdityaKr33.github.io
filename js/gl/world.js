@@ -21,6 +21,12 @@ import { toneMapColor } from '../core/atmosphere.js';
 import { Story } from './story.js';
 import { Flight } from './flight.js';
 
+const TEXT_SHADE = { kicker: 0.25, meta: 0.42 };
+const TEXT_SHADE_SOFT_PX = 60;
+const OFF_SCREEN = [-1e5, -1e5, -1e5, -1e5];
+const GROUND_FADE_FROM_M = 9000;
+const GROUND_FADE_TO_M = 12000;
+
 
 export async function createWorld({ canvas, config, app, onProgress }) {
   const step = (p, label) => {
@@ -54,9 +60,20 @@ export async function createWorld({ canvas, config, app, onProgress }) {
   const palette = createPalette();
   const route = createRoute();
   step(0.1, 'route');
-  const terrain = createTerrain({ route, segments: app.touch ? 170 : 230 });
+  const terrain = createTerrain({ route, atmosphere, segments: app.touch ? 170 : 230 });
   step(0.3, 'terrain');
   const sky = createSky({ atmosphere });
+  let urbanGround;
+  if (app.debug) {
+    const params = new URLSearchParams(location.search);
+    const key = params.get('ground');
+    if (key) {
+      terrain.setGroundKey(key);
+      sky.setGroundKey(key);
+    }
+    const urban = Number(params.get('urban'));
+    if (urban > 0) urbanGround = Math.min(1, urban);
+  }
   const exposureRunway = lightState(0, 0).exposureTarget;
   let lastLight = null;
   let exposure = exposureRunway;
@@ -64,7 +81,7 @@ export async function createWorld({ canvas, config, app, onProgress }) {
   const forward = new THREE.Vector3();
   const clouds = createClouds({ count: app.touch ? 210 : 300, lowCount: 6 });
   const plane = createPlane();
-  const airfield = createAirfield();
+  const airfield = createAirfield({ heightAt: terrain.heightAt, surfaceAt: terrain.surfaceAt, light: terrain.uniforms });
   step(0.42, 'pieces');
   const waypoints = await createWaypoints({
     route,
@@ -125,6 +142,23 @@ export async function createWorld({ canvas, config, app, onProgress }) {
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
+  const shadeElements = new Map();
+  function shadeBehind(selector, out) {
+    if (!shadeElements.get(selector)) shadeElements.set(selector, document.querySelector(selector));
+    const el = shadeElements.get(selector);
+    if (!el) {
+      out.splice(0, 4, ...OFF_SCREEN);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const k = quality.dpr;
+    const h = renderer.domElement.height;
+    out[0] = r.left * k;
+    out[1] = h - r.bottom * k;
+    out[2] = r.right * k;
+    out[3] = h - r.top * k;
+  }
+
   function update(dt, t, rawDt = dt) {
     shared.uTime.value = t;
     const ctl = app.mode === 'flight' ? flight : story;
@@ -147,10 +181,14 @@ export async function createWorld({ canvas, config, app, onProgress }) {
     shared.uFogNear.value = lerp(env.near, 2, inCloud);
     shared.uFogFar.value = lerp(env.far, 210, inCloud);
 
-    sky.update({ camera, light, exposure, pixelRatio: quality.dpr, heightPx: renderer.domElement.height, altM: tel.altM });
+    sky.update({ camera, light, exposure, pixelRatio: quality.dpr, heightPx: renderer.domElement.height, altM: tel.altM, urbanGround });
+    const pixelAngle = (2 * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, renderer.domElement.height);
+    const groundFade = 1 - smoothstep(GROUND_FADE_FROM_M, GROUND_FADE_TO_M, tel.altM);
     const worldFade = 1 - smoothstep(0.7, 0.8, alt);
-    terrain.mesh.visible = cy < 620;
-    airfield.group.visible = cy < 300;
+    terrain.setOpacity(groundFade);
+    if (groundFade > 0.01) terrain.update({ camera, light, exposure, altM: tel.altM, pixelAngle, urbanGround });
+    airfield.group.visible = groundFade > 0.01;
+    if (groundFade > 0.01) airfield.update({ camera, time: t, reduced: app.reduced, opacity: groundFade, altM: tel.altM, pixelAngle, pixelRatio: quality.dpr });
     clouds.apply(env, cy, worldFade);
     clouds.update(camera, dt);
     waypoints.group.visible = alt < 0.76;
@@ -163,6 +201,14 @@ export async function createWorld({ canvas, config, app, onProgress }) {
     final.uniforms.uVignette.value = env.vignette;
     final.uniforms.uEdge.value = env.edge;
     final.uniforms.uEdgeColor.value = env.edgeColor;
+    const shading = app.mode === 'story';
+    final.uniforms.uShade.value[0] = shading ? TEXT_SHADE.kicker : 0;
+    final.uniforms.uShade.value[1] = shading ? TEXT_SHADE.meta : 0;
+    if (shading) {
+      shadeBehind('#top .kicker', final.uniforms.uShadeA.value);
+      shadeBehind('#top .hero-meta', final.uniforms.uShadeB.value);
+      final.uniforms.uShadeSoft.value = TEXT_SHADE_SOFT_PX * quality.dpr;
+    }
     if (glitchPeak > 0) {
       glitchT += dt;
       const k = glitchT / glitchDur;
@@ -226,6 +272,7 @@ export async function createWorld({ canvas, config, app, onProgress }) {
     camera,
     composer,
     atmosphere,
+    parts: { terrain, airfield, plane, route, waypoints, clouds, sky },
     story,
     flight,
     quality,

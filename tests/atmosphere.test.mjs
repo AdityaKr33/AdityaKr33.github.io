@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { horizonDip, transmittanceToSpace, skyRadiance, skyViewUv, skyViewDir, luminance, acesFilm, toneMapColor } from '../js/core/atmosphere.js';
+import { readFileSync } from 'node:fs';
+import { horizonDip, transmittanceToSpace, skyRadiance, skyViewUv, skyViewDir, luminance, acesFilm, toneMapColor, buildMultiScatter } from '../js/core/atmosphere.js';
+import { directionFromAngles, lightState, SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG } from '../js/core/light-state.js';
 
 const D = Math.PI / 180;
 const dir = (el, az) => [Math.sin(az * D) * Math.cos(el * D), Math.sin(el * D), -Math.cos(az * D) * Math.cos(el * D)];
@@ -76,4 +78,34 @@ test('tone mapping keeps a bright orange glow orange, and only the sun goes whit
   assert.ok(r > g && g > b);
   assert.ok(g / r < 0.75 && b / r < 0.6, `glow came out ${[r, g, b]}`);
   for (const c of toneMapColor([5000, 3000, 2000], 1)) assert.ok(c > 0.98);
+});
+
+const approved = JSON.parse(readFileSync(new URL('./fixtures/approved-sky.json', import.meta.url), 'utf8'));
+const APPROVED_SUN = directionFromAngles(SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG);
+
+const srgb255 = (rgb) => rgb.map((x) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055));
+const shown = (radiance, altM) => srgb255(toneMapColor(radiance, lightState(altM, 0).exposureTarget));
+
+test('the twilight sky does not depend on the multiple-scattering table size', () => {
+  const shipped = buildMultiScatter({ sunSize: 32 });
+  const fine = buildMultiScatter({ sunSize: 128 });
+  for (const view of approved) {
+    const a = skyRadiance(view.altM, view.dir, APPROVED_SUN, 16, { multiScatter: shipped });
+    const b = skyRadiance(view.altM, view.dir, APPROVED_SUN, 16, { multiScatter: fine });
+    for (let k = 0; k < 3; k++) assert.ok(Math.abs(a[k] / b[k] - 1) < 0.03, `${view.name}: ${a} vs ${b}`);
+  }
+});
+
+test('the approved twilight stays: on screen within 12 levels in frame, and close off frame', () => {
+  for (const view of approved) {
+    const now = skyRadiance(view.altM, view.dir, APPROVED_SUN, 16);
+    if (view.inFrame) {
+      const a = shown(view.radiance, view.altM);
+      const b = shown(now, view.altM);
+      for (let k = 0; k < 3; k++) assert.ok(Math.abs(a[k] - b[k]) <= 12, `${view.name}: ${a.map(Math.round)} -> ${b.map(Math.round)}`);
+    } else {
+      const r = luminance(now) / luminance(view.radiance);
+      assert.ok(r > 1 / 1.7 && r < 1.7, `${view.name}: luminance ${r.toFixed(2)}x`);
+    }
+  }
 });

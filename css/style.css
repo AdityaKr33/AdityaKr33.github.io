@@ -236,7 +236,7 @@ main { position: relative; z-index: 2; outline: none; }
 .hero .kicker { margin-bottom: 6px; }
 .hero-name {
   margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--ink);
-  font-size: clamp(56px, 9.6vw, 146px); line-height: 0.92; letter-spacing: -0.035em;
+  font-size: clamp(52px, min(8vw, 15vh), 132px); line-height: 0.92; letter-spacing: -0.035em;
 }
 .hero-name .line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .hero-name .line.em { padding-right: 0.08em; }
@@ -579,7 +579,6 @@ html.touch .fh-rings { bottom: 18px; }
 html.touch .fh-help { display: none; }
 
 @media (max-height: 700px) and (min-width: 761px) {
-  .hero-name { font-size: clamp(60px, 10.6vw, 150px); }
   .proj-stage { height: 300px; }
   .proj { padding: 20px 22px 18px; }
   .proj h3 { margin-top: 10px; }

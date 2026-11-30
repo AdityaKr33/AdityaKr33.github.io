@@ -3,6 +3,6 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "test:render": "node --test tests/render/*.test.mjs"
+    "test:render": "node --test --test-concurrency=1 tests/render/*.test.mjs"
   }
 }

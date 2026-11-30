@@ -21,4 +21,4 @@ export const fogUniforms = () => ({
   uFogFar: shared.uFogFar,
 });
 
-export const RUNWAY = { halfWidth: 6, zNear: 46, zFar: -96, height: 1.8 };
+export { RUNWAY } from '../core/terrain-height.js';

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-export async function runProbe({ mobile = false, probe = 'tools/probes/sky-probe.js', still = true } = {}) {
+export async function runProbe({ mobile = false, probe = 'tools/probes/sky-probe.js', still = true, size = null } = {}) {
   try {
     const res = await fetch('http://localhost:5190/');
     if (!res.ok) throw new Error(String(res.status));
@@ -16,9 +16,10 @@ export async function runProbe({ mobile = false, probe = 'tools/probes/sky-probe
     'tools/shoot.mjs', '--at', 'top', '--wait', '1000',
     '--url', `http://localhost:5190/?skip${still ? '&still' : ''}&debug`,
     '--eval', probe,
-    '--out', join(tmpdir(), `${probe.split('/').pop().replace('.js', '')}${mobile ? '-phone' : ''}`),
+    '--out', join(tmpdir(), `${probe.split('/').pop().replace('.js', '')}${mobile ? '-phone' : ''}${size ? `-${size.join('x')}` : ''}`),
   ];
   if (mobile) args.push('--mobile');
+  if (size) args.push('--w', String(size[0]), '--h', String(size[1]));
   const { code, text } = await new Promise((done, fail) => {
     const child = spawn(process.execPath, args, { cwd: root });
     let text = '';

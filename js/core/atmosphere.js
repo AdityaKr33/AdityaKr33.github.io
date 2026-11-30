@@ -130,9 +130,32 @@ export function sphereDirection(i, n) {
   return [r * Math.cos(phi), y, r * Math.sin(phi)];
 }
 
-let multiScatterTable = null;
-function buildMultiScatterTable() {
-  const [w, h] = MULTI_SCATTER_SIZE;
+export const MS_TWILIGHT = [-0.35, 0.15];
+export const MS_TWILIGHT_SHARE = 0.6;
+const MS_LOW = (1 - MS_TWILIGHT_SHARE) / 2;
+const MS_HIGH = 1 - MS_LOW;
+export function msSunMu(x) {
+  const [a, b] = MS_TWILIGHT;
+  if (x < MS_LOW) return -1 + (x / MS_LOW) * (a + 1);
+  if (x <= MS_HIGH) return a + ((x - MS_LOW) / (MS_HIGH - MS_LOW)) * (b - a);
+  return b + ((x - MS_HIGH) / (1 - MS_HIGH)) * (1 - b);
+}
+export function msSunU(mu) {
+  const [a, b] = MS_TWILIGHT;
+  if (mu < a) return ((mu + 1) / (a + 1)) * MS_LOW;
+  if (mu <= b) return MS_LOW + ((mu - a) / (b - a)) * (MS_HIGH - MS_LOW);
+  return MS_HIGH + ((mu - b) / (1 - b)) * (1 - MS_HIGH);
+}
+const MS_FLOOR = 1e-30;
+export const MULTI_SCATTER_LIFT = { peak: [2.8, 3.2, 3.6], depth: 0.13, width: 0.12 };
+export function multiScatterLift(muSun, k) {
+  const z = (-muSun - MULTI_SCATTER_LIFT.depth) / MULTI_SCATTER_LIFT.width;
+  return 1 + (MULTI_SCATTER_LIFT.peak[k] - 1) * Math.exp(-z * z);
+}
+
+let defaultMultiScatter = null;
+export function buildMultiScatter({ sunSize = MULTI_SCATTER_SIZE[0], heightSize = MULTI_SCATTER_SIZE[1] } = {}) {
+  const [w, h] = [sunSize, heightSize];
   const table = new Float32Array(w * h * 3);
   const dirs = Array.from({ length: MULTI_SCATTER_DIRECTIONS }, (_, i) => sphereDirection(i, MULTI_SCATTER_DIRECTIONS));
   const ext = [0, 0, 0];
@@ -143,7 +166,7 @@ function buildMultiScatterTable() {
     const height = (j / (h - 1)) * ATMOSPHERE_TOP_M;
     const r = R + height;
     for (let i = 0; i < w; i++) {
-      const muSun = -1 + (2 * i) / (w - 1);
+      const muSun = msSunMu(i / (w - 1));
       sun[0] = Math.sqrt(Math.max(0, 1 - muSun * muSun)); sun[1] = muSun; sun[2] = 0;
       const L2 = [0, 0, 0];
       const F = [0, 0, 0];
@@ -173,18 +196,23 @@ function buildMultiScatterTable() {
           }
         }
       }
-      for (let k = 0; k < 3; k++) table[(j * w + i) * 3 + k] = L2[k] / (1 - F[k]);
+      for (let k = 0; k < 3; k++) {
+        const value = L2[k] / (1 - F[k]);
+        table[(j * w + i) * 3 + k] = Math.log(Math.max(value, MS_FLOOR));
+      }
     }
   }
-  return table;
+  return { table, size: [w, h] };
 }
-function sampleMultiScatter(height, muSun, out) {
-  multiScatterTable ??= buildMultiScatterTable();
-  const [w, h] = MULTI_SCATTER_SIZE;
-  return sampleTable(multiScatterTable, MULTI_SCATTER_SIZE, unitToUv((muSun + 1) / 2, w), unitToUv(height / ATMOSPHERE_TOP_M, h), out);
+function sampleMultiScatter(ms, height, muSun, out) {
+  const [w, h] = ms.size;
+  sampleTable(ms.table, ms.size, unitToUv(msSunU(muSun), w), unitToUv(height / ATMOSPHERE_TOP_M, h), out);
+  for (let k = 0; k < 3; k++) out[k] = Math.exp(out[k]) * multiScatterLift(muSun, k);
+  return out;
 }
 
-export function skyRadiance(altM, viewDir, sunDir, steps = 32) {
+export function skyRadiance(altM, viewDir, sunDir, steps = 32, { multiScatter } = {}) {
+  const msTable = multiScatter ?? (defaultMultiScatter ??= buildMultiScatter());
   const r = radiusAt(altM);
   const mu = viewDir[1];
   const distance = hitsGround(r, mu) ? distanceToGround(r, mu) : distanceToTop(r, mu);
@@ -208,7 +236,7 @@ export function skyRadiance(altM, viewDir, sunDir, steps = 32) {
     extinction(h, ext);
     const muSun = (px * sunDir[0] + py * sunDir[1] + pz * sunDir[2]) / rp;
     sampleTransmittance(rp, muSun, sun);
-    sampleMultiScatter(h, muSun, ms);
+    sampleMultiScatter(msTable, h, muSun, ms);
     const rayleigh = Math.exp(-h / RAYLEIGH_SCALE_HEIGHT_M);
     const mie = Math.exp(-h / MIE_SCALE_HEIGHT_M);
     for (let k = 0; k < 3; k++) {

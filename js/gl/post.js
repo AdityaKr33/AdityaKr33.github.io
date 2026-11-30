@@ -11,6 +11,10 @@ export const FinalShader = {
     uFadeColor: { value: [0.0, 0.0, 0.0] },
     uEdge: { value: 0.6 },
     uEdgeColor: { value: [0.02, 0.32, 0.3] },
+    uShadeA: { value: [-1e5, -1e5, -1e5, -1e5] },
+    uShadeB: { value: [-1e5, -1e5, -1e5, -1e5] },
+    uShade: { value: [0, 0] },
+    uShadeSoft: { value: 1 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -25,6 +29,13 @@ export const FinalShader = {
     uniform vec2 uRes;
     uniform float uGrain;
     uniform float uVignette;
+    uniform vec4 uShadeA, uShadeB;
+    uniform vec2 uShade;
+    uniform float uShadeSoft;
+    float shadeCover(vec4 r) {
+      vec2 off = max(max(r.xy - gl_FragCoord.xy, gl_FragCoord.xy - r.zw), 0.0);
+      return 1.0 - smoothstep(0.0, uShadeSoft, length(off));
+    }
     uniform float uAberration;
     uniform float uGlitch;
     uniform float uFade;
@@ -69,6 +80,7 @@ export const FinalShader = {
       vec3 c = toDisplay(col);
       float v = smoothstep(0.95, 0.25, length(d * vec2(1.0, 1.15)));
       c *= mix(1.0 - uVignette, 1.0, v);
+      if (uShade.x + uShade.y > 0.0) c *= (1.0 - uShade.x * shadeCover(uShadeA)) * (1.0 - uShade.y * shadeCover(uShadeB));
       float corner = smoothstep(0.55, 1.05, length(d * vec2(1.25, 1.0)));
       c += toDisplay(uEdgeColor) * corner * uEdge * 0.07;
       c += (hash(uv * uRes + fract(uTime * 7.0) * 113.0) - 0.5) * uGrain;

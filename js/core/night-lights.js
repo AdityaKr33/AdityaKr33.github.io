@@ -61,7 +61,23 @@ export const CITIES = [
   ['Raichur', 16.208, 77.346, 0.25],
   ['Hassan', 13.007, 76.096, 0.2],
   ['Chitradurga', 14.225, 76.398, 0.2],
+  ['Hebbal', 13.0358, 77.597, 0.3],
+  ['Yelahanka', 13.1007, 77.5963, 0.4],
+  ['Kempegowda International Airport', 13.1986, 77.7066, 0.2],
+  ['Whitefield', 12.9698, 77.75, 0.6],
+  ['Electronic City', 12.8452, 77.6602, 0.4],
 ];
+
+export const CAMPUS = { radiusKm: 1.5, share: 0.1 };
+export const CITY_REACH_RADII = 8;
+export const ROAD_REACH_KM = 6;
+export const URBAN_GROUND_GAIN = 0.1;
+export const URBAN_FULL_FROM_M = 12000;
+
+export function urbanGain(altM, ground = URBAN_GROUND_GAIN) {
+  const t = Math.min(1, Math.max(0, altM / URBAN_FULL_FROM_M));
+  return t >= 1 ? 1 : ground + (1 - ground) * t * t * (3 - 2 * t);
+}
 
 export const ROADS = [
   ['Bengaluru', 'Anantapur', 'Kurnool', 'Hyderabad', 'Nizamabad', 'Nagpur'],
@@ -110,4 +126,27 @@ export function roadSegments() {
     for (let i = 1; i < chain.length; i++) legs.push(...placeOf.get(chain[i - 1]), ...placeOf.get(chain[i]));
   }
   return new Float32Array(legs);
+}
+
+function segmentDistance(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(ax + dx * t - px, ay + dy * t - py);
+}
+
+export function cullNightLights(source, eastKm, northKm, reachKm, out = { cities: new Float32Array(source.cities.length), roads: new Float32Array(source.roads.length) }) {
+  let cities = 0;
+  for (let i = 0; i < source.cities.length; i += 4) {
+    const reach = reachKm + CITY_REACH_RADII * source.cities[i + 2];
+    if (Math.hypot(source.cities[i] - eastKm, source.cities[i + 1] - northKm) <= reach) out.cities.set(source.cities.subarray(i, i + 4), 4 * cities++);
+  }
+  let roads = 0;
+  for (let i = 0; i < source.roads.length; i += 4) {
+    const r = source.roads;
+    if (segmentDistance(eastKm, northKm, r[i], r[i + 1], r[i + 2], r[i + 3]) <= reachKm + ROAD_REACH_KM) out.roads.set(r.subarray(i, i + 4), 4 * roads++);
+  }
+  out.cityCount = cities;
+  out.roadCount = roads;
+  return out;
 }

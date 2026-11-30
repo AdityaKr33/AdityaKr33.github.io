@@ -44,7 +44,12 @@ async function view(name, f, { magBelow, minAbove, maxAbove = 90, awayFromSunDeg
   scrollTo(name, f);
   await wait(1200);
   await frames(2);
+  const sky = world.parts.sky.mesh.material.uniforms;
+  const lit = sky.uLights.value;
+  sky.uLights.value = 0;
+  world.composer.render(0);
   const img = grab();
+  sky.uLights.value = lit;
   const light = world.light;
   const limbEl = -light.dip / D;
   const sun = light.sunDir;

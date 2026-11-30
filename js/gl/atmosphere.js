@@ -3,6 +3,7 @@ import {
   EARTH_RADIUS_M, ATMOSPHERE_TOP_M, RAYLEIGH_SCATTERING, RAYLEIGH_SCALE_HEIGHT_M, MIE_SCATTERING, MIE_ABSORPTION,
   MIE_SCALE_HEIGHT_M, MIE_G, OZONE_ABSORPTION, OZONE_CENTER_M, OZONE_HALF_WIDTH_M, SUN_ANGULAR_RADIUS,
   TRANSMITTANCE_SIZE, MULTI_SCATTER_SIZE, MULTI_SCATTER_DIRECTIONS, MULTI_SCATTER_STEPS,
+  MS_TWILIGHT, MS_TWILIGHT_SHARE, MULTI_SCATTER_LIFT,
 } from '../core/atmosphere.js';
 import { SUN_ELEVATION_DEG } from '../core/light-state.js';
 
@@ -69,9 +70,27 @@ export const ATMOSPHERE_GLSL = `
     return texture2D(table, transmittanceUv(r, mu)).rgb;
   }
 
+  const vec2 MS_TWILIGHT = vec2(${f(MS_TWILIGHT[0])}, ${f(MS_TWILIGHT[1])});
+  const float MS_LOW = ${f((1 - MS_TWILIGHT_SHARE) / 2)};
+  const float MS_HIGH = ${f(1 - (1 - MS_TWILIGHT_SHARE) / 2)};
+  float msSunMu(float x) {
+    if (x < MS_LOW) return -1.0 + (x / MS_LOW) * (MS_TWILIGHT.x + 1.0);
+    if (x <= MS_HIGH) return MS_TWILIGHT.x + ((x - MS_LOW) / (MS_HIGH - MS_LOW)) * (MS_TWILIGHT.y - MS_TWILIGHT.x);
+    return MS_TWILIGHT.y + ((x - MS_HIGH) / (1.0 - MS_HIGH)) * (1.0 - MS_TWILIGHT.y);
+  }
+  float msSunU(float mu) {
+    if (mu < MS_TWILIGHT.x) return ((mu + 1.0) / (MS_TWILIGHT.x + 1.0)) * MS_LOW;
+    if (mu <= MS_TWILIGHT.y) return MS_LOW + ((mu - MS_TWILIGHT.x) / (MS_TWILIGHT.y - MS_TWILIGHT.x)) * (MS_HIGH - MS_LOW);
+    return MS_HIGH + ((mu - MS_TWILIGHT.y) / (1.0 - MS_TWILIGHT.y)) * (1.0 - MS_HIGH);
+  }
+  vec3 multiScatterLift(float muSun) {
+    float z = (-muSun - ${f(MULTI_SCATTER_LIFT.depth)}) / ${f(MULTI_SCATTER_LIFT.width)};
+    return 1.0 + ${v3(MULTI_SCATTER_LIFT.peak.map((p) => p - 1))} * exp(-z * z);
+  }
   vec3 sampleMultiScatter(sampler2D table, float h, float muSun) {
-    vec2 unit = clamp(vec2((muSun + 1.0) * 0.5, h / (ATMO_R - EARTH_R)), 0.0, 1.0);
-    return texture2D(table, (0.5 + unit * (MULTI_SCATTER_SIZE - 1.0)) / MULTI_SCATTER_SIZE).rgb / MULTI_SCATTER_SCALE;
+    vec2 unit = clamp(vec2(msSunU(muSun), h / (ATMO_R - EARTH_R)), 0.0, 1.0);
+    vec3 logged = texture2D(table, (0.5 + unit * (MULTI_SCATTER_SIZE - 1.0)) / MULTI_SCATTER_SIZE).rgb;
+    return exp(logged) / MULTI_SCATTER_SCALE * multiScatterLift(muSun);
   }
   vec3 scatteringAt(float h) { return RAYLEIGH_SCAT * exp(-h / RAYLEIGH_H) + MIE_SCAT * exp(-h / MIE_H); }
 
@@ -114,7 +133,7 @@ const multiScatterFragment = `
   uniform sampler2D uTransmittance;
   void main() {
     vec2 unit = (gl_FragCoord.xy - 0.5) / (MULTI_SCATTER_SIZE - 1.0);
-    float muSun = -1.0 + 2.0 * unit.x;
+    float muSun = msSunMu(unit.x);
     float h = max(unit.y * (ATMO_R - EARTH_R), 0.0);
     float r = EARTH_R + h;
     vec3 sun = vec3(sqrt(max(0.0, 1.0 - muSun * muSun)), muSun, 0.0);
@@ -145,7 +164,7 @@ const multiScatterFragment = `
         depth += ext * dt;
       }
     }
-    gl_FragColor = vec4(L2 / (1.0 - F) * MULTI_SCATTER_SCALE, 1.0);
+    gl_FragColor = vec4(log(max(L2 / (1.0 - F) * MULTI_SCATTER_SCALE, vec3(1e-30))), 1.0);
   }
 `;
 
