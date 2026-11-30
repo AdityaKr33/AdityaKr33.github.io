@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Aditya Kumar · Flight Log</title>
   <meta name="description" content="Aditya Kumar, B.Tech Aerospace Engineering at IISc Bengaluru. Projects, a flight log, and a paper plane you can fly.">
-  <!-- The card a shared link shows (WhatsApp, LinkedIn, X): the hero, from tools/shoot.mjs at 1200×630. -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Aditya Kumar · Flight Log">
   <meta property="og:description" content="Aditya Kumar, B.Tech Aerospace Engineering at IISc Bengaluru. Projects, a flight log, and a paper plane you can fly.">
@@ -32,7 +31,6 @@
   </script>
   <script type="module" src="js/main.js"></script>
   <script>
-    // Browsers refuse to run JavaScript modules from file://, so say how to open the site instead.
     if (location.protocol === 'file:') {
       document.addEventListener('DOMContentLoaded', function () {
         var s = document.getElementById('ld-status');
@@ -46,7 +44,6 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- One shared iridescent gradient for strokes (nav line, loader path, boarding-pass arc) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="irid" x1="0" y1="0" x2="1" y2="0">
@@ -61,14 +58,12 @@
   <canvas id="gl" aria-hidden="true"></canvas>
   <div class="sky-fallback" aria-hidden="true"></div>
 
-  <!-- Registration marks and the faint dot grid around the viewport -->
   <div class="frame" aria-hidden="true">
     <span class="mark tl"></span><span class="mark tr"></span><span class="mark bl"></span><span class="mark br"></span>
     <span class="mark tc"></span><span class="mark bc"></span>
     <div class="dots"></div>
   </div>
 
-  <!-- The blueprint drawing laid over the plane in the hero, and the climb callouts -->
   <svg class="leaders" id="leaders" aria-hidden="true"></svg>
   <div class="labels" id="labels" aria-hidden="true"></div>
 
@@ -116,14 +111,12 @@
     <section id="contact" class="sec contact" data-scene="contact" aria-labelledby="contact-title"></section>
   </main>
 
-  <!-- Project detail ("flight card"), opened from a waypoint -->
   <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title" hidden>
     <div class="ov-backdrop" data-close></div>
     <button class="ov-close mono" type="button" data-close data-cursor="Close"><span>[</span> Close <span>]</span></button>
     <article class="ov-body" id="ov-body" tabindex="-1" data-lenis-prevent></article>
   </div>
 
-  <!-- Log: achievements and settings -->
   <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" hidden>
     <div class="panel-backdrop" data-close></div>
     <div class="panel-card" data-lenis-prevent>
@@ -166,7 +159,6 @@
     </div>
   </div>
 
-  <!-- Free-flight instruments -->
   <div class="flight-hud mono" id="flight-hud" hidden>
     <div class="fh-tape" aria-hidden="true"><div class="fh-tape-inner" id="fh-tape"></div><span class="fh-caret"></span></div>
     <div class="fh-gauge fh-spd"><span>Spd</span><b id="fh-spd">0</b><i>kt</i></div>
@@ -191,14 +183,12 @@
 
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
-  <!-- Custom cursor: a reticle that locks onto things you can press, with a gold contrail -->
   <canvas class="cursor-trail" id="cursor-trail" aria-hidden="true"></canvas>
   <div class="cursor" id="cursor" aria-hidden="true">
     <span class="c-ring"></span><span class="c-tick t1"></span><span class="c-tick t2"></span><span class="c-tick t3"></span><span class="c-tick t4"></span>
     <span class="c-label mono" id="cursor-label"></span>
   </div>
 
-  <!-- Pre-flight loader -->
   <div class="loader" id="loader">
     <div class="ld-top mono"><span>AK // Flight log</span><span>Pre-flight check</span></div>
     <div class="ld-center">

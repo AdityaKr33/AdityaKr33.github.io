@@ -1,6 +1,3 @@
-// Everything a visitor reads lives here. Edit this file to change the site's words, projects and links.
-// Wrap a word in *asterisks* inside a statement to set it in gold italic.
-
 export const config = {
   person: {
     name: 'Aditya Kumar',
@@ -9,7 +6,7 @@ export const config = {
     initials: 'AK',
     kicker: 'B.Tech Aerospace Engineering · IISc Bengaluru',
     batch: 'First batch · 2026–30',
-    intro: 'I study how things fly, and I build software that people use every day.',
+    intro: 'I study what keeps planes in the air, and build apps that have to stay up too.',
     email: 'adityakumar3@iisc.ac.in',
     github: 'https://github.com/AdityaKr33',
     location: { code: 'BLR', city: 'Bengaluru', lat: '13.02° N', lon: '77.57° E', timeZone: 'Asia/Kolkata', tzLabel: 'IST' },
@@ -18,7 +15,6 @@ export const config = {
   about: {
     kicker: 'Climb · 01',
     statement: "I'm in the *first batch* of IISc's B.Tech in Aerospace. Aero is my *core*. Software is how I *build*.",
-    // The four things this student does, pinned to parts of the plane as it climbs.
     callouts: [
       { id: '01', title: 'Core aero subjects', text: 'The Science of Flight, analysis and linear algebra, physics, chemistry.', anchor: 'nose' },
       { id: '02', title: 'Learning DSA', text: 'Data structures and algorithms in C++, theory first.', anchor: 'leftTip' },
@@ -76,13 +72,9 @@ export const config = {
       stack: ['Node.js', 'Supabase', 'pg_cron', 'Telegram bot'],
       numbers: ['30 s price checks', '24/7 alerts', '2 alert channels'],
       links: [],
-      // No screenshot yet (starting Sona locally would send real alerts), so a drawn poster stands in.
-      // Drop a 16:10 image at assets/shots/sona.jpg and set this to that path.
       image: '',
     },
     {
-      // Planned, not built yet: the copy says what it will do, and the picture is its roadmap
-      // (from transvahan-tracker/ROADMAP.md). Swap in a screenshot once Stage 1 is live.
       slug: 'transvahan-tracker',
       name: 'Transvahan Tracker',
       pitch: 'Which campus e-rickshaw goes where, and when the next one reaches your stop.',
@@ -124,7 +116,6 @@ export const config = {
       { value: 30, pad: 2, suffix: 's', label: 'between Sona’s gold checks, 24/7' },
     ],
     stack: ['C++', 'C', 'Python', 'JavaScript', 'Node.js', 'WebGPU', 'Electron', 'Capacitor', 'Supabase', 'FastAPI', 'SQL', 'Git', 'GitHub Actions', 'Three.js'],
-    // From the résumé: shown as a pilot's licence with its ratings.
     licence: {
       title: 'Pilot licence',
       number: 'IISc · AE · 2030',

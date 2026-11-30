@@ -17,7 +17,6 @@ export function toast({ title, sub = '', ms = 3800 }) {
   span.textContent = sub;
   el.append(svg, strong, span);
   box.appendChild(el);
-  // Keep the stack short: two on a laptop, one on a phone.
   const max = window.innerWidth < 760 ? 1 : 2;
   const live = Array.from(box.children).filter((t) => !t.classList.contains('out'));
   for (const old of live.slice(0, Math.max(0, live.length - max))) {

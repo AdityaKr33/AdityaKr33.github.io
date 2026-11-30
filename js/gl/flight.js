@@ -99,7 +99,6 @@ export class Flight {
     this.bindInput();
   }
 
-  // ---------- World pieces ----------
   buildRings() {
     const rand = mulberry32(808);
     const projects = this.config.projects;
@@ -112,7 +111,6 @@ export class Flight {
       const z = CENTER.z + Math.cos(th) * r;
       const y = Math.max(40, this.terrain.heightAt(x, z) + 24 + rand() * 28);
       const pos = new THREE.Vector3(x, y, z);
-      // Ring 0 faces the runway; the rest face along the loop.
       const normal = i === 0 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(-Math.cos(th), 0, Math.sin(th)).normalize();
       const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#36e0c8'), transparent: true });
       const mesh = new THREE.Mesh(geo, mat);
@@ -151,8 +149,8 @@ export class Flight {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        vertexShader: /* glsl */ `attribute float aAlpha; varying float vA; void main() { vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: /* glsl */ `uniform vec3 uColor; varying float vA; void main() { if (vA < 0.01) discard; gl_FragColor = vec4(uColor, vA); }`,
+        vertexShader: `attribute float aAlpha; varying float vA; void main() { vA = aAlpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform vec3 uColor; varying float vA; void main() { if (vA < 0.01) discard; gl_FragColor = vec4(uColor, vA); }`,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.frustumCulled = false;
@@ -234,7 +232,6 @@ export class Flight {
       }
     }
     g.putImageData(img, 0, 0);
-    // Runway.
     const toMap = (x, z) => [((x - CENTER.x + MAP_HALF) / (MAP_HALF * 2)) * S, ((z - CENTER.z + MAP_HALF) / (MAP_HALF * 2)) * S];
     const [rx0, rz0] = toMap(-RUNWAY.halfWidth, RUNWAY.zFar);
     const [rx1, rz1] = toMap(RUNWAY.halfWidth, RUNWAY.zNear);
@@ -244,7 +241,6 @@ export class Flight {
     this.toMap = toMap;
   }
 
-  // ---------- Input ----------
   bindInput() {
     this.onKeyDown = (e) => {
       if (!this.active || this.app.paused) return;
@@ -253,7 +249,6 @@ export class Flight {
         this.keys.add(e.code);
         this.hideHelp();
       }
-      // Enter opens the project just passed, or does nothing; it never presses the focused Land button.
       if (e.code === 'Enter') e.preventDefault();
       if (e.repeat) return;
       if (e.code === 'KeyQ') this.startRoll(-1);
@@ -346,7 +341,6 @@ export class Flight {
     this.msgTimer = secs;
   }
 
-  // ---------- Lifecycle ----------
   enter() {
     if (!this.mapBase) this.buildMapBase();
     const s = this.state;
@@ -428,7 +422,6 @@ export class Flight {
     for (const t of this.trails) t.count = 0;
   }
 
-  // ---------- Frame ----------
   update(dt, t) {
     const s = this.state;
     const ach = this.app.achievements;
@@ -492,7 +485,6 @@ export class Flight {
       this.updateTrails(dt);
     }
 
-    // Debris after a crash.
     if (this.puffMat.opacity > 0) {
       const p = this.puff.geometry.attributes.position.array;
       for (let i = 0; i < PUFF_N; i++) {
@@ -509,7 +501,6 @@ export class Flight {
       r.flash = Math.max(0, r.flash - dt * 1.2);
       const next = !r.passed && r.i === this.nextRing();
       const pulse = next ? 0.5 + 0.5 * Math.sin(t * 5) : 0;
-      // Teal (#36e0c8, linear) that pulses toward lime when next and flashes white when passed.
       r.mat.color.setRGB(0.037 + r.flash * 0.96 + pulse * 0.6, 0.745 + r.flash * 0.25 + pulse * 0.17, 0.578 + r.flash * 0.42 - pulse * 0.45);
       r.mat.opacity = r.passed ? 0.35 : 1;
       r.mesh.scale.setScalar(1 + r.flash * 0.3);
@@ -600,7 +591,6 @@ export class Flight {
         this._v.cross(this._look).normalize();
         const fall = 1 - k / TRAIL_N;
         const wdt = 0.012 + 0.05 * fall;
-        // Trails behind the plane run toward the chase camera; fade them out before they reach it.
         const camFade = Math.min(1, Math.max(0, (p.distanceTo(cam) - 10) / 6));
         tr.pos[o] = p.x + this._v.x * wdt; tr.pos[o + 1] = p.y + this._v.y * wdt; tr.pos[o + 2] = p.z + this._v.z * wdt;
         tr.pos[o + 3] = p.x - this._v.x * wdt; tr.pos[o + 4] = p.y - this._v.y * wdt; tr.pos[o + 5] = p.z - this._v.z * wdt;

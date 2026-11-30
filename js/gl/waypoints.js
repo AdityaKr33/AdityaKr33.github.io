@@ -18,13 +18,9 @@ async function fontsReady() {
       ]),
       new Promise((r) => setTimeout(r, 3500)),
     ]);
-  } catch { /* draw with fallbacks */ }
+  } catch { }
 }
 
-// One waypoint per project along the cruise. Each is a hologram panel (the project's screenshot)
-// framed by a glowing ring on the route, sitting at the END of that project's slice of the scroll:
-// it appears far ahead, grows as you approach, and you fly through it just as the next project
-// takes over the card.
 export async function createWaypoints({ route, projects, onProgress, anisotropy = 4 }) {
   const group = new THREE.Group();
   const N = projects.length;
@@ -82,15 +78,12 @@ export async function createWaypoints({ route, projects, onProgress, anisotropy 
         if (nowPassed && !it.passed) it.flash = 1;
         it.passed = nowPassed;
         it.flash = Math.max(0, it.flash - dt * 1.4);
-        // The rings wear the page's accent (blue at cruise) and flash white as the plane passes through.
         _accent.setRGB(accent.rgb[0] / 255, accent.rgb[1] / 255, accent.rgb[2] / 255, THREE.SRGBColorSpace);
         it.ringMat.color.copy(_accent).lerp(WHITE, it.flash);
         it.ring.scale.setScalar(1 + it.flash * 0.15);
 
         const d = _v.copy(it.pos).sub(camera.position).length();
-        // Readable from ~420 units out; gone before the camera reaches it.
         const vis = smoothstep(24, 46, d) * (1 - smoothstep(420, 620, d));
-        // Rings fade out with distance too, or far-off ones hang in the sky as stray circles.
         const far = 1 - smoothstep(520, 760, d);
         it.ringMat.opacity = 0.95 * smoothstep(14, 34, d) * far;
         it.ring.visible = it.ringMat.opacity > 0.01;

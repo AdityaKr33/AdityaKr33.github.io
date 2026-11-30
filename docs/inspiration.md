@@ -166,9 +166,9 @@ iridescent gradient.
 | Contact as a route | Active Theory's `LAX → NYC → AMS` | A boarding pass: `BLR → YOUR TEAM`, gate = email, seat 1A |
 | Word-by-word statements with emphasis | Lando Norris | Big statements that light up word by word, the key words set light in the accent colour (Hubot Sans) |
 | Rolling counters | Lusion | The flight log stats count up on altimeter drums |
-| Glitch and aberration transitions | Igloo | Hides the swap from the cloud world to orbit, and marks each pass through a hologram |
+| Glitch and aberration transitions | Igloo | Marks entering and leaving free flight, and each pass through a hologram (the flight itself is one continuous world, so there is no cut to hide) |
 | Glass, iridescence, corner glow | Active Theory | The plane is dark iridescent glass; panels are frosted glass; a teal glow creeps in from the screen corners |
-| Colour that changes with the scene | Active Theory (per music track) | The page accent, the aurora, the dust and the waypoint rings shift teal → cyan → blue → amber with altitude |
+| Colour that changes with the scene | Active Theory (per music track) | The page accent and the waypoint rings shift teal → cyan → blue → amber with altitude, and the sky itself goes from twilight to sunrise because the climb drops the horizon under a fixed sun |
 | Loop at the end | Igloo | "Fly again" sends you back to the runway |
 | Sound with a toggle | All three | A generative score made in the browser (D major, 84 BPM: pads, a plucked arpeggio, bass and drums mixed per part; no audio files), UI ticks, an achievement chime |
 

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 
-// Uniform objects shared by every custom material, so one write updates the whole world.
 export const shared = {
   uTime: { value: 0 },
   uFogColor: { value: new THREE.Color('#efe4cf') },
@@ -9,7 +8,7 @@ export const shared = {
   uSunDir: { value: new THREE.Vector3(-0.42, 0.5, -0.76).normalize() },
 };
 
-export const FOG_PARS = /* glsl */ `
+export const FOG_PARS = `
   uniform vec3 uFogColor;
   uniform float uFogNear;
   uniform float uFogFar;

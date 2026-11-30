@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { createNoise2D, mulberry32, smoothstep, lerp } from '../core/math.js';
 import { shared, FOG_PARS, fogUniforms, RUNWAY } from './shared.js';
 
-// Hills drawn like a sectional chart: contour lines every 3.5 m, gold index contours every 17.5 m,
-// a faint lat/long grid, hatched water, and a runway with its markings.
 export function createTerrain({ route, size = 1800, segments = 220, centerZ = -420 }) {
   const noiseA = createNoise2D(mulberry32(1909));
   const noiseB = createNoise2D(mulberry32(77));
@@ -27,16 +25,12 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
 
   function heightAt(x, z) {
     let h = base(x, z);
-    // A broad plain around the airfield; the hills rise in the distance, not beside the runway.
     const dPlain = Math.hypot(x * 0.9, (z + 20) * 0.55);
     h = lerp(4 + (h + 20) * 0.06, h, smoothstep(70, 380, dPlain));
-    // Flat apron around the runway.
     const dx = Math.max(0, Math.abs(x) - (RUNWAY.halfWidth + 3));
     const dz = Math.max(0, RUNWAY.zFar - 4 - z, z - (RUNWAY.zNear + 4));
     const flat = 1 - smoothstep(0, 48, Math.hypot(dx, dz));
     h = lerp(h, RUNWAY.height, flat);
-    // Keep a valley clear under the climb-out so hills never cut through the flight.
-    // Inside the apron the runway height wins; outside it the cap does.
     const t = route.trackAt(z);
     if (t) {
       const d = Math.abs(x - t.x);
@@ -78,7 +72,7 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
 
   const mat = new THREE.ShaderMaterial({
     uniforms,
-    vertexShader: /* glsl */ `
+    vertexShader: `
       varying vec3 vWorld;
       varying vec3 vNormal;
       varying float vFogDepth;
@@ -90,7 +84,7 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
         vFogDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform vec3 uSunDir;
       uniform float uOpacity;
       uniform vec3 uLow, uMid, uHigh, uLine, uLine2, uLine3, uGold, uWater, uAsphalt, uPaint;
@@ -121,8 +115,6 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
         col *= 0.7 + 0.5 * lambert;
         col = mix(col, col * 0.8, smoothstep(0.25, 0.7, slope));
 
-        // Glowing chart lines coloured by height (teal valleys, blue slopes, amber peaks),
-        // with lime index contours bright enough to bloom.
         float fade = 1.0 - smoothstep(260.0, 900.0, vFogDepth);
         float minor = lineAA(h / 3.5, 1.0) * 0.34;
         float index = lineAA(h / 17.5, 1.4) * 0.8;
@@ -131,18 +123,14 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
         col = mix(col, lineCol, minor * fade);
         col = mix(col, uGold, index * fade);
 
-        // Chart grid every 100 m.
         float grid = max(lineAA(vWorld.x / 100.0, 0.8), lineAA(vWorld.z / 100.0, 0.8));
         col = mix(col, uLine, grid * 0.08 * fade);
 
-        // Water: anything below sea level, dark and hatched like a map.
         float water = 1.0 - smoothstep(-0.6, 0.4, h);
         float hatch = lineAA(vWorld.z / 2.4 + vWorld.x / 9.0, 0.7);
         vec3 w = mix(uWater, uLine, hatch * 0.12 * fade);
         col = mix(col, w, water);
 
-        // Runway drawn the way a sectional chart draws one: pale paper, a double outline,
-        // centreline dashes and threshold stripes in espresso ink.
         vec2 p = vWorld.xz;
         float rw = boxAA(p, vec2(-uRunway.x, uRunway.z), vec2(uRunway.x, uRunway.y));
         if (rw > 0.0) {
@@ -154,10 +142,7 @@ export function createTerrain({ route, size = 1800, segments = 220, centerZ = -4
           float keysNear = boxAA(p, vec2(-uRunway.x + 1.1, uRunway.y - 6.0), vec2(uRunway.x - 1.1, uRunway.y - 1.6));
           float keysFar = boxAA(p, vec2(-uRunway.x + 1.1, uRunway.z + 1.6), vec2(uRunway.x - 1.1, uRunway.z + 6.0));
           float stripes = step(0.55, fract((p.x + uRunway.x) / 1.1));
-          // Markings fade out just in front of the camera: up close they would swell into broad
-          // bright bars that run straight through the name.
           float far = smoothstep(5.0, 26.0, vFogDepth);
-          // Outline and edge lines stay quiet (teal, low); centreline and thresholds carry the glow.
           r = mix(r, uLine * 0.55, max(outline * 0.75, edge * 0.35) * far);
           r = mix(r, uPaint, max(dash, (keysNear + keysFar) * stripes) * 0.62 * far);
           col = mix(col, r, rw);

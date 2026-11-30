@@ -1,6 +1,5 @@
 import { accent } from './accent.js';
 
-// A reticle cursor: brackets lock onto anything you can press, and a short gold contrail follows it.
 export class Cursor {
   constructor({ enabled, audio }) {
     this.enabled = enabled;

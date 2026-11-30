@@ -1,7 +1,6 @@
 import { load, save } from '../core/env.js';
 import { toast } from './toasts.js';
 
-// Ten small things to find, remembered in this browser.
 export class Achievements {
   constructor(list, { audio } = {}) {
     this.list = list;

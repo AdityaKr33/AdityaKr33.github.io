@@ -1,10 +1,7 @@
-// Builds every section from config.js. All text is escaped before it touches the DOM.
-
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 export const rich = (s) => esc(s).replace(/\*([^*]+)\*/g, '<em>$1</em>');
 export const pad = (n, w = 2) => String(n).padStart(w, '0');
-// Only web and mail links may reach an href; anything else (javascript:, data:) becomes "#".
 export const safeUrl = (u) => (/^(https?:\/\/|mailto:)/i.test(String(u || '').trim()) ? esc(String(u).trim()) : '#');
 
 function hash(s) {
@@ -35,7 +32,6 @@ function words(statement) {
   return html;
 }
 
-// Each letter knows its index, so the iridescent surname can give every letter its own slice of the gradient.
 const chars = (s) => {
   const list = [...s];
   return list.map((c, i) => `<span class="ch intro" style="--i:${i};--n:${list.length}">${esc(c)}</span>`).join('');
@@ -46,7 +42,6 @@ export function drumsHTML(digits) {
   return Array.from({ length: digits }, () => `<span class="drum"><span class="strip">${strip}</span></span>`).join('');
 }
 
-// Turn the drums of an element to show `value` (padded to its drum count).
 export function setDrums(el, value) {
   const drums = el.querySelectorAll('.drum .strip');
   const s = String(Math.max(0, Math.round(value))).padStart(drums.length, '0').slice(-drums.length);
@@ -70,7 +65,6 @@ export function renderContent(config) {
   document.getElementById('brand-mark').textContent = person.initials;
   document.title = `${person.name} · Flight Log`;
 
-  // Hero
   const hero = document.getElementById('top');
   hero.innerHTML = `
     <div class="hero-inner">
@@ -86,7 +80,6 @@ export function renderContent(config) {
       </div>
     </div>`;
 
-  // About
   const aboutEl = document.getElementById('about');
   aboutEl.innerHTML = `
     <div class="sticky">
@@ -99,7 +92,6 @@ export function renderContent(config) {
       </div>
     </div>`;
 
-  // Work
   const workEl = document.getElementById('work');
   workEl.style.setProperty('--n', n);
   workEl.innerHTML = `
@@ -128,7 +120,6 @@ export function renderContent(config) {
       </div>
     </div>`;
 
-  // Log: build stats and skills on the left, the licence with its ratings on the right.
   const lic = log.licence;
   const logEl = document.getElementById('log');
   logEl.innerHTML = `
@@ -168,7 +159,6 @@ export function renderContent(config) {
       </div>
     </div>`;
 
-  // Contact
   const pass = contact.pass;
   const contactEl = document.getElementById('contact');
   contactEl.innerHTML = `

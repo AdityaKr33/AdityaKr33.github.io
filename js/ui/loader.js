@@ -9,7 +9,6 @@ const CHECKS = [
   ['ATC', 'Cleared for takeoff'],
 ];
 
-// Pre-flight check: real loading progress drives an altimeter counter, a checklist and a takeoff line.
 export class Loader {
   constructor({ reduced }) {
     this.reduced = reduced;
@@ -90,7 +89,6 @@ export class Loader {
     const dt = Math.min(0.25, ((now - (this.lastTick || now)) / 1000) || 0.016);
     this.lastTick = now;
     const goal = Math.min(this.target, Math.min(1, elapsed / this.minTime));
-    // Time-based easing, so a throttled tab still finishes on time.
     this.shown += (goal - this.shown) * (this.reduced ? 1 : 1 - Math.exp(-7 * dt));
     if (goal >= 1 && this.shown > 0.99) this.shown = 1;
     setDrums(this.counter, Math.floor(this.shown * 100));
@@ -110,8 +108,6 @@ export class Loader {
 
   ready() { return this.readyPromise; }
 
-  // At 100 every check is ticked and the takeoff line reads out; the site then enters by itself.
-  // Lines still decoding are left to finish.
   cleared() {
     for (const it of this.items) {
       if (it.li.classList.contains('on')) continue;

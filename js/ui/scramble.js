@@ -1,5 +1,3 @@
-// Text that decodes from random characters, left to right, like a HUD coming online.
-
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&*+=/\\<>_-';
 const rnd = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
 
@@ -15,7 +13,6 @@ export function scramble(el, text = el.dataset.text ?? el.textContent, { duratio
   }
   const n = text.length;
   const start = performance.now() + delay;
-  // Each character settles at its own moment: mostly left to right, with a little jitter.
   const settle = new Float32Array(n);
   for (let i = 0; i < n; i++) settle[i] = (i / Math.max(1, n)) * duration * 0.6 + Math.random() * duration * 0.4;
   let lastTick = 0;
@@ -34,7 +31,6 @@ export function scramble(el, text = el.dataset.text ?? el.textContent, { duratio
         if (ch === ' ' || ch === '\n' || t >= settle[i]) out += ch;
         else {
           done = false;
-          // Characters far from settling are still blank, so the line grows in from the left.
           out += t > settle[i] - duration * 0.55 ? rnd() : ' ';
         }
       }
@@ -52,7 +48,6 @@ export function scramble(el, text = el.dataset.text ?? el.textContent, { duratio
   });
 }
 
-// Quick re-decode on hover for links and buttons, keeping their accessible name intact.
 export function scrambleOnHover(el, getAudio) {
   const label = el.querySelector('[data-scr]') || el;
   const text = label.textContent;

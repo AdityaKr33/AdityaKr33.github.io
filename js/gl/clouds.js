@@ -22,7 +22,6 @@ function puffTexture() {
     g.arc(x, y, s, 0, Math.PI * 2);
     g.fill();
   }
-  // Fade to nothing at the border so no quad edge ever shows.
   g.globalCompositeOperation = 'destination-in';
   const m = g.createRadialGradient(128, 128, 70, 128, 128, 128);
   m.addColorStop(0, 'rgba(0,0,0,1)');
@@ -40,7 +39,6 @@ function floorTexture() {
   c.width = c.height = S;
   const g = c.getContext('2d');
   const rand = mulberry32(23);
-  // Draw blobs wrapped at the edges so the texture tiles seamlessly.
   for (let i = 0; i < 260; i++) {
     const x = rand() * S;
     const y = rand() * S;
@@ -70,7 +68,6 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
   for (let i = 0; i < total; i++) {
     let x; let y; let z; let s;
     if (i < count) {
-      // The deck: thick where the climb crosses it, then a sea of cloud under the cruise.
       const dense = i < count * 0.2;
       if (dense) {
         x = 40 + (rand() - 0.5) * 260;
@@ -119,7 +116,7 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
     uniforms,
     transparent: true,
     depthWrite: false,
-    vertexShader: /* glsl */ `
+    vertexShader: `
       attribute vec3 aOffset;
       attribute vec4 aData;
       uniform float uGroundFade;
@@ -130,12 +127,9 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
         vec4 mv = modelViewMatrix * vec4(aOffset, 1.0);
         float s = aData.x;
         float d = -mv.z;
-        // Puffs right in front of the lens fade early: up close they are just huge soft blurs.
         float alpha = aData.z * smoothstep(s * 0.35, s * 0.9 + 8.0, d);
-        // From the runway only nearer clouds show: the far deck, seen from below, reads as murky smudges.
         alpha *= 1.0 - uGroundFade * smoothstep(240.0, 480.0, d);
         if (alpha < 0.003) {
-          // Too close or too far to see: collapse the quad so it costs no fill at all.
           gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
           vUv = vec2(0.0);
           vAlpha = 0.0;
@@ -152,7 +146,7 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
         vFogDepth = d;
         vAlpha = alpha;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform sampler2D uMap;
       uniform vec3 uLight;
       uniform vec3 uShade;
@@ -163,11 +157,9 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
       varying float vAlpha;
       void main() {
         float density = texture2D(uMap, vUv).a;
-        // A steep alpha curve gives each puff a defined silhouette instead of a soft smear.
         float a = smoothstep(0.06, 0.42, density) * vAlpha * uOpacity;
         if (a < 0.004) discard;
         vec3 col = mix(uShade, uLight, smoothstep(0.18, 0.8, vUv.y));
-        // A coloured silver lining where the cloud thins out.
         col = mix(col, uRim, smoothstep(0.4, 0.1, density) * 0.6);
         float fog = smoothstep(uFogNear, uFogFar, vFogDepth);
         col = mix(col, uFogColor, fog);
@@ -178,7 +170,6 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
   puffs.frustumCulled = false;
   puffs.renderOrder = 2;
 
-  // Cloud floor seen from above: fills the horizon so the sea of cloud never ends.
   const floorUniforms = {
     uMap: { value: floorTexture() },
     uLight: uniforms.uLight,
@@ -192,7 +183,7 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
       uniforms: floorUniforms,
       transparent: true,
       depthWrite: false,
-      vertexShader: /* glsl */ `
+      vertexShader: `
         varying vec3 vWorld;
         varying float vFogDepth;
         void main() {
@@ -202,7 +193,7 @@ export function createClouds({ count = 300, lowCount = 30 } = {}) {
           vFogDepth = -mv.z;
           gl_Position = projectionMatrix * mv;
         }`,
-      fragmentShader: /* glsl */ `
+      fragmentShader: `
         uniform sampler2D uMap;
         uniform vec3 uLight;
         uniform float uOpacity;

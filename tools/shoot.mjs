@@ -1,16 +1,3 @@
-// Screenshots from headless Chrome or Edge, driven over the DevTools protocol. No dependencies (Node 22+).
-//
-//   node tools/shoot.mjs                         # the site at checkpoints → ./shots
-//   node tools/shoot.mjs --at top,work:0.5       # pick checkpoints: section id, optional fraction through it
-//   node tools/shoot.mjs --flight                # also enter free flight and fly for a moment
-//   node tools/shoot.mjs --plain --url http://localhost:3000/ --out shot.jpg   # any page, one shot
-//   --mobile (390×844 touch phone)  --reduced (prefers-reduced-motion)  --nogl (WebGL disabled)
-//   --open <slug> (open a flight card)  --panel (open the pilot log)  --fps (measure frame rate)
-//   --smooth [seconds] (scroll the whole page at a steady speed and report every frame over 25 ms)
-//   --passes 2 (with --smooth: a cold pass, then a warm one, to tell first-time costs from steady ones)
-//   --eval <file.js> (after loading, run the file's code in the page and print what it returns)
-//
-// Prints console errors and the WebGL renderer, and exits non-zero if the page threw.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -152,8 +139,6 @@ try {
       if (args.fps && cp.startsWith('work')) await fps(cp);
     }
     if (args.smooth) {
-      // A steady scroll from top to bottom with every frame timed: hitches show up as long frames,
-      // tagged with the section and scroll position where they happened.
       const secs = Number(args.smooth) > 1 ? Number(args.smooth) : 14;
       const passes = Math.max(1, Number(args.passes) || 1);
       for (let pass = 1; pass <= passes; pass++) {
@@ -230,10 +215,10 @@ try {
 } catch (err) {
   problems.push(`harness: ${err.message}`);
 } finally {
-  try { ws?.close(); } catch { /* closing anyway */ }
+  try { ws?.close(); } catch { }
   chrome.kill();
   await sleep(400);
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may still hold the folder */ }
+  try { rmSync(profile, { recursive: true, force: true }); } catch { }
 }
 
 const real = problems.filter((p) => !/404 \(Not Found\)/.test(p) || args.strict);

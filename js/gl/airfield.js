@@ -1,15 +1,14 @@
 import * as THREE from 'three';
 import { shared, RUNWAY } from './shared.js';
 
-// A control tower, a hangar and runway lights, drawn like an architect's sketch: cream solids, brown lines.
 export function createAirfield() {
   const group = new THREE.Group();
   const solid = new THREE.ShaderMaterial({
     uniforms: { uSunDir: shared.uSunDir, uColor: { value: new THREE.Color('#163338') }, uShade: { value: new THREE.Color('#071316') } },
-    vertexShader: /* glsl */ `
+    vertexShader: `
       varying vec3 vN;
       void main() { vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform vec3 uSunDir, uColor, uShade;
       varying vec3 vN;
       void main() { float l = clamp(dot(normalize(vN), normalize(uSunDir)), 0.0, 1.0); gl_FragColor = vec4(mix(uShade, uColor, 0.4 + 0.6 * l), 1.0); }`,
@@ -28,7 +27,6 @@ export function createAirfield() {
   }
 
   const gy = RUNWAY.height;
-  // Control tower and hangar sit across the field on the right, framing the plane.
   const TX = 44;
   const TZ = -34;
   add(new THREE.CylinderGeometry(1.1, 1.4, 11, 8), TX, gy + 5.5, TZ);
@@ -38,13 +36,11 @@ export function createAirfield() {
   group.add(band);
   add(new THREE.ConeGeometry(2.9, 1.2, 8), TX, gy + 14.2, TZ);
 
-  // Hangar with a barrel roof.
   add(new THREE.BoxGeometry(14, 4.5, 11), 50, gy + 2.25, -76);
   const roof = new THREE.CylinderGeometry(5.5, 5.5, 14, 16, 1, false, 0, Math.PI);
-  roof.rotateZ(Math.PI / 2); // axis along the hangar's 14 m length, open half facing down
+  roof.rotateZ(Math.PI / 2);
   add(roof, 50, gy + 4.5, -76);
 
-  // Edge lights in aqua-white, approach lights in amber: the only warm points on the ground.
   const lights = (pts, color, size) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));

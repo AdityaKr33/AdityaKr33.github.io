@@ -15,7 +15,6 @@ export function trapFocus(container, e) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-// The flight card: a project's detail view with its own URL (#/work/<slug>).
 export class Overlay {
   constructor({ config, app }) {
     this.app = app;
@@ -41,7 +40,6 @@ export class Overlay {
     const n = this.projects.length;
     const i = (this.index + d + n) % n;
     this.open(this.projects[i].slug, { replace: true });
-    // render() replaced the button that had focus; put focus back on the same control.
     this.body.querySelector(`[data-nav="${d}"]`)?.focus({ preventScroll: true });
   }
 

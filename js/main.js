@@ -26,8 +26,8 @@ const params = new URLSearchParams(location.search);
 const app = {
   config,
   reduced,
-  // ?still snaps the camera to the scroll position with no easing (for screenshots and testing).
   still: params.has('still'),
+  debug: params.has('debug'),
   touch: isTouch,
   mode: 'story',
   paused: false,
@@ -66,9 +66,6 @@ async function setSound(on) {
   panel.sync();
 }
 
-// Browsers let a page make sound only after a click, tap or key press. Unless the visitor switched the
-// score off on an earlier visit, it starts at their first one, or at once if they already clicked while
-// the loader ran. The Sound switch decides from then on, and the choice is remembered.
 function armScore() {
   if (!load('sound', true)) return;
   if (navigator.userActivation?.hasBeenActive) { setSound(true); return; }
@@ -77,7 +74,6 @@ function armScore() {
     if (!e.isTrusted) return;
     if (e.type === 'keydown' && (e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey)) return;
     for (const k of kinds) window.removeEventListener(k, start, true);
-    // A first press on a Sound switch is left to the switch, so the two never cancel out.
     if (!app.soundOn && !e.target.closest?.('#btn-sound, #set-sound')) setSound(true);
   };
   for (const k of kinds) window.addEventListener(k, start, true);
@@ -89,7 +85,6 @@ function setQuality(q) {
   app.world?.setQuality(q);
 }
 
-// ---------- Loading ----------
 function fontsReady() {
   if (!document.fonts) return Promise.resolve();
   return Promise.race([
@@ -123,7 +118,6 @@ const worldReady = loader.track('world', (async () => {
   }
 })(), 5);
 
-// ---------- Frame loop ----------
 const mouse = { x: 0, y: 0 };
 window.addEventListener('pointermove', (e) => {
   mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
@@ -164,17 +158,15 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-// ---------- Boot ----------
 (async function boot() {
   const [world, Lenis] = await Promise.all([worldReady, lenisReady]);
   app.world = world;
+  if (app.debug) window.__flightlog = { app, world, sections };
   if (!world) for (const b of document.querySelectorAll('#btn-fly, [data-action="fly"]')) b.hidden = true;
   sections.layout();
   await loader.ready();
   loader.cleared();
   await warmPages();
-  // The site enters by itself at 100, after a beat to read the takeoff line. ?skip enters at once and
-  // leaves the sound off (handy for testing and screenshots).
   const skip = params.has('skip');
   if (!skip && !reduced) await new Promise((r) => setTimeout(r, 350));
   if (Lenis) {
@@ -193,14 +185,10 @@ requestAnimationFrame(frame);
   overlay.sync();
 })();
 
-// Paint every section once behind the loader. The first paint of a section's type and cards can take
-// a couple of hundred milliseconds (new sizes and weights of the variable display font, card shadows),
-// and that belongs here, not in the middle of the visitor's first scroll.
 async function warmPages() {
   if (reduced) return;
   const twoFrames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const at = (id, f) => { const el = document.getElementById(id); return el ? el.offsetTop + Math.max(0, el.offsetHeight - innerHeight) * f : 0; };
-  // The climb, each project card in turn, the record and the contact card.
   const stops = [at('about', 0.4), ...config.projects.map((_, i) => at('work', (i + 0.5) / config.projects.length)), at('log', 0.5), at('contact', 0.9)];
   for (const y of stops) {
     window.scrollTo(0, y);
@@ -231,7 +219,6 @@ function startHero() {
   }, reduced ? 50 : 420 + dom.heroChars.length * 48 + 1000);
 }
 
-// ---------- Free flight ----------
 function enterFlight() {
   if (!app.world || app.mode === 'flight') return;
   if (overlay.isOpen) overlay.close();
@@ -267,7 +254,6 @@ $('#btn-fly').addEventListener('click', enterFlight);
 $('#btn-land').addEventListener('click', exitFlight);
 $('#btn-sound').addEventListener('click', () => setSound(!app.soundOn));
 
-// ---------- Clicks ----------
 for (const a of document.querySelectorAll('.pill-link')) hoverScramble(a, a);
 hoverScramble($('#btn-fly'), $('#btn-fly span'));
 function hoverScramble(trigger, label) {
@@ -309,14 +295,11 @@ document.addEventListener('click', (e) => {
     }
     return;
   }
-  // A click on empty sky over a waypoint panel opens that project.
   if (hoverSlug && app.mode === 'story' && !e.target.closest('a, button, .proj, .pass, .overlay, .panel, .hud-top, .hud-bottom')) {
     overlay.open(hoverSlug);
   }
 });
 
-// What the pointer is over in the 3D world, checked from its last position a few times a second
-// (so a scroll, or the camera easing, never leaves an outdated hit behind) and cleared under a dialog.
 const pointer = { x: 0, y: 0, mouse: false };
 window.addEventListener('pointermove', (e) => {
   pointer.x = e.clientX;
@@ -339,7 +322,6 @@ function updatePick(now) {
   }
 }
 
-// ---------- Keys ----------
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
 const recentKeys = [];
 window.addEventListener('keydown', (e) => {
@@ -348,7 +330,6 @@ window.addEventListener('keydown', (e) => {
     else if (panel.isOpen) panel.close();
     else if (app.mode === 'flight') exitFlight();
   }
-  // The last ten presses, compared as a whole: extra presses before the code don't break it.
   if (!e.repeat) {
     recentKeys.push(e.code);
     if (recentKeys.length > KONAMI.length) recentKeys.shift();
@@ -361,7 +342,6 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// ---------- Window ----------
 let resizeTimer = 0;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);

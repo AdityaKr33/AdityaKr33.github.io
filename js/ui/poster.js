@@ -1,7 +1,5 @@
 import { createNoise2D, mulberry32 } from '../core/math.js';
 
-// Canvas drawings shared by the 3D waypoint panels and the flight-card overlay.
-
 export function loadImage(src) {
   return new Promise((resolve) => {
     if (!src) { resolve(null); return; }
@@ -42,7 +40,6 @@ function hashString(s) {
   return h >>> 0;
 }
 
-// A typographic poster with contour lines, used when a project has no screenshot.
 export function drawPoster(ctx, x, y, w, h, project) {
   const rand = mulberry32(hashString(project.slug));
   const noise = createNoise2D(rand);
@@ -52,7 +49,6 @@ export function drawPoster(ctx, x, y, w, h, project) {
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
 
-  // Contour rings around a hill somewhere on the right.
   const cx = x + w * (0.62 + rand() * 0.2);
   const cy = y + h * (0.35 + rand() * 0.3);
   ctx.lineWidth = 1.2;
@@ -83,9 +79,6 @@ export function drawPoster(ctx, x, y, w, h, project) {
   ctx.fillText(fit(ctx, project.pitch, w * 0.86), x + 42 * s, y + h - 56 * s);
 }
 
-// Re-colour a region as a navy → blue → ice-blue tritone with faint scanlines. Light screenshots would
-// otherwise bloom into white slabs in the night scene; this keeps them readable, in the site's colours,
-// and the brightest tone stays just under the bloom threshold so the picture stays sharp.
 function toHologram(ctx, x, y, w, h) {
   const img = ctx.getImageData(x, y, w, h);
   const d = img.data;
@@ -107,7 +100,6 @@ function toHologram(ctx, x, y, w, h) {
   ctx.putImageData(img, x, y);
 }
 
-// The waypoint panel: 1024×640, dark glass card with teal ticks, header, picture and footer.
 export function drawPanel(canvas, { project, index, total, image, hologram = true }) {
   const W = canvas.width;
   const H = canvas.height;
@@ -122,7 +114,6 @@ export function drawPanel(canvas, { project, index, total, image, hologram = tru
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Corner ticks.
   ctx.strokeStyle = '#6f9bff';
   ctx.lineWidth = 3;
   const t = 22;
@@ -158,7 +149,7 @@ export function drawPanel(canvas, { project, index, total, image, hologram = tru
     if (dh < ih) { dh = ih; dw = ih * ar; }
     ctx.drawImage(image, ix + (iw - dw) / 2, iy, dw, dh);
     if (hologram) {
-      try { toHologram(ctx, ix, iy, iw, ih); } catch { /* cross-origin image: keep it in full colour */ }
+      try { toHologram(ctx, ix, iy, iw, ih); } catch { }
     }
     const shade = ctx.createLinearGradient(0, iy + ih * 0.7, 0, iy + ih);
     shade.addColorStop(0, 'rgba(8,20,23,0)');

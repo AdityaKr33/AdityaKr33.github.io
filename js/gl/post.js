@@ -1,12 +1,9 @@
-// Final screen pass: vignette, a faint coloured glow in the corners, film grain, and a glitch used
-// to hide scene swaps. The grading happens in display (gamma) space: done in linear space, the grain
-// and the corner glow flood the dark parts of a night scene with grey-green haze.
 export const FinalShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uRes: { value: [1, 1] },
-    uGrain: { value: 0.02 },
+    uGrain: { value: 0 },
     uVignette: { value: 0.3 },
     uAberration: { value: 0 },
     uGlitch: { value: 0 },
@@ -15,14 +12,14 @@ export const FinalShader = {
     uEdge: { value: 0.6 },
     uEdgeColor: { value: [0.02, 0.32, 0.3] },
   },
-  vertexShader: /* glsl */ `
+  vertexShader: `
     varying vec2 vUv;
     void main() {
       vUv = uv;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
   `,
-  fragmentShader: /* glsl */ `
+  fragmentShader: `
     uniform sampler2D tDiffuse;
     uniform float uTime;
     uniform vec2 uRes;
@@ -43,7 +40,6 @@ export const FinalShader = {
       vec2 uv = vUv;
       float g = uGlitch;
       if (g > 0.001) {
-        // Horizontal bands slip sideways; only a strong cut also coarsens the image into blocks.
         float rows = 28.0;
         float band = floor(uv.y * rows + floor(uTime * 24.0));
         float r = hash(vec2(band, floor(uTime * 31.0)));
@@ -65,7 +61,6 @@ export const FinalShader = {
       } else {
         col = texture2D(tDiffuse, uv).rgb;
       }
-      // Rainbow fringe during a glitch, like light through ice.
       if (g > 0.001) {
         float s = sin((uv.y + uTime * 0.6) * 40.0) * 0.5 + 0.5;
         col += vec3(s, 1.0 - s, 0.5) * 0.06 * g;
@@ -74,7 +69,6 @@ export const FinalShader = {
       vec3 c = toDisplay(col);
       float v = smoothstep(0.95, 0.25, length(d * vec2(1.0, 1.15)));
       c *= mix(1.0 - uVignette, 1.0, v);
-      // A coloured glow creeping in from the very corners, as on Active Theory's site.
       float corner = smoothstep(0.55, 1.05, length(d * vec2(1.25, 1.0)));
       c += toDisplay(uEdgeColor) * corner * uEdge * 0.07;
       c += (hash(uv * uRes + fract(uTime * 7.0) * 113.0) - 0.5) * uGrain;

@@ -1,5 +1,3 @@
-// Tiny static server for local preview: `node tools/serve.mjs [port] [folder]`. No dependencies.
-// Without a folder it serves the site itself (the folder above tools/).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';

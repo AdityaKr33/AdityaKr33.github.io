@@ -1,6 +1,5 @@
 import { damp } from '../core/math.js';
 
-// How an altitude in metres is written on the HUD.
 export function formatAltitude(m) {
   if (m < 10000) return `${Math.round(m).toLocaleString('en-US')} m`;
   return `${(m / 1000).toFixed(1)} km`;
@@ -10,7 +9,6 @@ export function formatSpeed(kt) {
   return `${Math.round(kt).toLocaleString('en-US')} kt`;
 }
 
-// Bottom readouts, the local clock, the sky-dark switch and the nav line that ripples on hover.
 export class Hud {
   constructor(config) {
     this.alt = document.getElementById('ro-alt');
@@ -56,7 +54,6 @@ export class Hud {
   }
 
   update(dt, t, tel, scrollY) {
-    // The line between "Work" and "Contact" becomes a little flight path on hover.
     this.wave = damp(this.wave, this.waveTarget, 6, dt);
     if (this.wave > 0.002 || this.lastWave > 0.002) {
       const pts = [];

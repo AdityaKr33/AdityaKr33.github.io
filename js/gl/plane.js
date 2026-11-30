@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { shared } from './shared.js';
 import { ACCENT } from './palette.js';
 
-// A folded paper dart, nose pointing to -Z. Units: 1 = 100 mm, so the span is 190 mm.
 export const V = {
   nose: [0, 0.02, -1.0],
   tail: [0, 0.0, 1.0],
@@ -28,8 +27,6 @@ export function createPlane() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.computeVertexNormals();
 
-  // Dark iridescent glass, after Active Theory's ring: a teal-black body whose edges
-  // shimmer teal → cyan → electric blue with the viewing angle.
   const uniforms = {
     uReveal: { value: 1 },
     uSunDir: shared.uSunDir,
@@ -48,7 +45,7 @@ export function createPlane() {
     uniforms,
     side: THREE.DoubleSide,
     transparent: false,
-    vertexShader: /* glsl */ `
+    vertexShader: `
       varying vec3 vNormal;
       varying vec3 vLocal;
       varying vec3 vView;
@@ -59,7 +56,7 @@ export function createPlane() {
         vView = cameraPosition - w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform float uReveal, uTime, uGoldMode;
       uniform vec3 uSunDir;
       uniform vec3 uPaper, uShade, uGold, uTeal, uCyan, uBlue, uAmber;
@@ -71,7 +68,6 @@ export function createPlane() {
         return t < 0.5 ? mix(uTeal, uCyan, t * 2.0) : mix(uCyan, uBlue, (t - 0.5) * 2.0);
       }
       void main() {
-        // The glass "prints" from tail to nose, with a bright edge at the print line.
         float front = mix(1.15, -1.15, uReveal);
         if (vLocal.z < front) discard;
         vec3 n = normalize(vNormal);
@@ -92,7 +88,6 @@ export function createPlane() {
 
   const mesh = new THREE.Mesh(geo, mat);
 
-  // Fold lines: drawn gold as a blueprint, then settle to a thin brown crease line.
   const edgesGeo = new THREE.EdgesGeometry(geo, 1);
   const edgeMat = new THREE.LineBasicMaterial({ color: new THREE.Color('#36e0c8'), transparent: true, opacity: 1, depthWrite: false });
   const edges = new THREE.LineSegments(edgesGeo, edgeMat);
@@ -103,7 +98,6 @@ export function createPlane() {
   body.add(mesh, edges);
   group.add(body);
 
-  // Named points for labels and callouts.
   const anchors = {};
   for (const [k, v] of Object.entries(V)) {
     const o = new THREE.Object3D();
@@ -114,7 +108,6 @@ export function createPlane() {
   anchors.leftTip = anchors.tipL;
   anchors.rightTip = anchors.tipR;
 
-  // Soft shadow under the plane while it is near the ground.
   const sc = document.createElement('canvas');
   sc.width = sc.height = 128;
   const sg = sc.getContext('2d');
@@ -146,7 +139,6 @@ export function createPlane() {
     shadow,
     uniforms,
     edgeMat,
-    // Point the nose along `forward`, then roll by `bank` (positive = right wing down).
     setPose(position, forward, bank = 0, pitchExtra = 0) {
       group.position.copy(position);
       _r.crossVectors(forward, UP);

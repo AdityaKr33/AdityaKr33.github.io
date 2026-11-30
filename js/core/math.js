@@ -1,5 +1,3 @@
-// Small numeric helpers shared by the page and the 3D world.
-
 export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const invLerp = (a, b, v) => clamp((v - a) / (b - a));
@@ -7,7 +5,6 @@ export const smoothstep = (a, b, v) => {
   const t = invLerp(a, b, v);
   return t * t * (3 - 2 * t);
 };
-// Frame-rate independent easing toward a target: lambda is "how fast", dt in seconds.
 export const damp = (a, b, lambda, dt) => lerp(a, b, 1 - Math.exp(-lambda * dt));
 export const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 export const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -17,7 +14,6 @@ export const wrapAngle = (a) => {
   return a;
 };
 
-// Piecewise-linear lookup through sorted [x, y] pairs.
 export function piecewise(points, x) {
   if (x <= points[0][0]) return points[0][1];
   for (let i = 1; i < points.length; i++) {
@@ -30,7 +26,6 @@ export function piecewise(points, x) {
   return points[points.length - 1][1];
 }
 
-// Seeded random so the world looks the same on every visit.
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function rand() {
@@ -42,7 +37,6 @@ export function mulberry32(seed) {
   };
 }
 
-// 2D simplex noise (after Stefan Gustavson), returns roughly -1..1.
 export function createNoise2D(random = Math.random) {
   const F2 = 0.5 * (Math.sqrt(3) - 1);
   const G2 = (3 - Math.sqrt(3)) / 6;

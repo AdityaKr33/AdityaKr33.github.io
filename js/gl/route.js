@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { FOG_PARS, fogUniforms } from './shared.js';
 import { ACCENT } from './palette.js';
 
-// The whole story is one curve: runway → climb through the cloud deck → cruise past the waypoints
-// → stratosphere → orbit. The gold contrail is drawn up to the plane; a dashed route runs ahead.
 const POINTS = [
   [0, 2.1, 30], [0, 2.1, -20], [0, 2.35, -72], [1.5, 7.5, -128], [7, 22, -205],
   [19, 47, -292], [33, 80, -382], [40, 116, -466], [34, 160, -556], [20, 204, -648],
@@ -17,7 +15,6 @@ export function createRoute() {
   curve.arcLengthDivisions = 3000;
   const length = curve.getLength();
 
-  // Ground track for carving the terrain under the low part of the climb (z is monotonic along the route).
   const N = 700;
   const samples = curve.getSpacedPoints(N);
   function trackAt(z) {
@@ -37,8 +34,6 @@ export function createRoute() {
 
   const group = new THREE.Group();
 
-  // Flown path: a thin iridescent tube, revealed up to the plane. Its colour follows the journey:
-  // teal on the runway, cyan at cruise, electric blue in the stratosphere, amber at the sunrise.
   const tubeGeo = new THREE.TubeGeometry(curve, 2200, 0.028, 5, false);
   const tubeMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -53,7 +48,7 @@ export function createRoute() {
       uGold: { value: 0 },
       ...fogUniforms(),
     },
-    vertexShader: /* glsl */ `
+    vertexShader: `
       varying float vU;
       varying float vFogDepth;
       void main() {
@@ -62,7 +57,7 @@ export function createRoute() {
         vFogDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform float uHead, uGold;
       uniform vec3 uHot, uTeal, uCyan, uBlue, uAmber;
       ${FOG_PARS}
@@ -78,7 +73,6 @@ export function createRoute() {
         vec3 c = mix(journey(vU), uAmber, uGold) * 1.2;
         c = mix(c, uHot, hot);
         float fog = smoothstep(uFogNear, uFogFar, vFogDepth);
-        // Fade the tube where it passes close to the lens, so it never flares into a beam.
         float nearFade = smoothstep(3.0, 18.0, vFogDepth);
         gl_FragColor = vec4(mix(c, uFogColor, fog * 0.75), nearFade);
       }`,
@@ -87,7 +81,6 @@ export function createRoute() {
   tube.frustumCulled = false;
   group.add(tube);
 
-  // Planned route ahead: a dashed line that starts at the plane.
   const linePts = curve.getSpacedPoints(4000);
   const lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
   const us = new Float32Array(linePts.length);
@@ -97,7 +90,7 @@ export function createRoute() {
     uniforms: { uHead: { value: 0 }, uColor: { value: ACCENT.aqua.clone() }, uLen: { value: length }, ...fogUniforms() },
     transparent: true,
     depthWrite: false,
-    vertexShader: /* glsl */ `
+    vertexShader: `
       attribute float aU;
       varying float vU;
       varying float vFogDepth;
@@ -107,7 +100,7 @@ export function createRoute() {
         vFogDepth = -mv.z;
         gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: /* glsl */ `
+    fragmentShader: `
       uniform float uHead;
       uniform vec3 uColor;
       uniform float uLen;
